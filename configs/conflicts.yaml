@@ -1,0 +1,17 @@
+# Definition of a traffic conflict on trajectories (reference events for evaluating warnings)
+
+ttc_thresholds_s: [1.0, 1.5, 2.0]   # events are extracted for each threshold
+main_threshold_s: 1.5               # threshold used in the main results
+ttc_max_s: 3.0                      # TTC values above this are not stored
+
+min_relative_speed_mps: 1.0         # ignore pairs whose relative speed is below this (noise in queues)
+min_track_displacement_m: 5.0       # drop parked road users (pedestrians are always kept)
+box_margin_m: 0.3                   # FLUID boxes are larger than vehicles: remove this from every side
+max_speed_mps: 25.0                 # faster rows are tracker jumps (90 km/h in an urban intersection)
+artifact_overlap_m: 0.3             # pairs overlapping by more than this are tracking errors
+merge_gap_s: 1.0                    # frames below threshold closer than this belong to one event
+min_event_frames: 2                 # shorter events are noise
+
+# Angle between headings (degrees) used to name the conflict type
+same_direction_max_deg: 30
+opposite_direction_min_deg: 150

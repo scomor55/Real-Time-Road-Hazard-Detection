@@ -192,3 +192,31 @@ def phase_at(time: float, phases: dict[str, pd.DataFrame]) -> tuple[str, float]:
         if len(hit):
             return name, time - hit["begin_time"].iloc[0]
     return "yellow / all-red", np.nan
+
+
+def rotated_velocity_share(traj: pd.DataFrame, min_speed: float = 2.0, max_angle_deg: float = 30.0) -> dict:
+    """How often FLUID's velocity (vx, vy) points elsewhere than the actual motion.
+
+    The direction of motion is taken from positions (central difference over two
+    frames). Rows moving faster than ``min_speed`` whose ``vx``/``vy`` direction
+    differs by more than ``max_angle_deg`` are counted as rotated.
+    Returns counts of moving rows, rotated rows, affected tracks and tracks
+    rotated in more than 90 % of their moving rows.
+    """
+    d = traj.sort_values(["id", "frame"])
+    g = d.groupby("id")
+    dx = g["cx_m"].shift(-1) - g["cx_m"].shift(1)
+    dy = g["cy_m"].shift(-1) - g["cy_m"].shift(1)
+    dt = (g["frame"].shift(-1) - g["frame"].shift(1)) / FPS
+    moving = np.hypot(dx, dy) / dt > min_speed
+    diff = np.degrees(np.abs(np.angle(np.exp(1j * (np.arctan2(d["vy"], d["vx"]) - np.arctan2(dy, dx))))))
+    rotated = moving & (diff > max_angle_deg)
+    per_track = rotated[moving].groupby(d.loc[moving, "id"]).mean()
+    return {
+        "moving_rows": int(moving.sum()),
+        "rotated_rows": int(rotated.sum()),
+        "rotated_%": round(100 * rotated.sum() / max(moving.sum(), 1), 2),
+        "tracks_affected": int((per_track > 0).sum()),
+        "tracks_fully_rotated": int((per_track > 0.9).sum()),
+        "tracks_moving": int(len(per_track)),
+    }
