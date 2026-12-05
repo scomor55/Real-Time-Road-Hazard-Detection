@@ -1,0 +1,13 @@
+# Windows (examples for the models) and the train / validation / test split
+
+fps: 10
+hist_steps: 20            # 2 s of history; the history holds hist_steps + 1 points (the last one is "now")
+fut_steps: 50             # 5 s of future to predict
+stride: 5                 # a new window every 0.5 s
+min_track_displacement_m: 5.0   # parked road users are dropped (pedestrians are always kept)
+
+test_recording: "20250529_video-2"   # whole recording, used only for the final test
+val_share: 0.2                       # last 20 % of every other recording is validation
+# A window belongs to train only if it ends (with its 5 s future) before the
+# train/validation boundary, and to validation only if it starts (with its 2 s
+# history) after it. Windows across the boundary are dropped ("gap").

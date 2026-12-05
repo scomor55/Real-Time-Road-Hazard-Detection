@@ -1,0 +1,11 @@
+# Physics baselines: candidates are compared on validation, the best one is measured once on test
+
+selection_metric: ADE_3s_m          # smaller is better, on moving motor vehicles
+moving_min_speed_mps: 1.0            # "moving": speed over the last 0.5 s of history
+moving_speed_lag_steps: 5
+
+constant_velocity:
+  velocity_lag_steps: [1, 2, 5, 10]  # velocity from the last 0.1 / 0.2 / 0.5 / 1.0 s
+
+constant_acceleration:
+  acceleration_lag_steps: [2, 5, 10] # acceleration from the change of velocity over 0.2 / 0.5 / 1.0 s

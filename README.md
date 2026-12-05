@@ -1,166 +1,93 @@
 # Real-Time Road Hazard Detection
 
-A deep learning system that detects road users and road hazards in video, estimates risk, and warns the driver in real time.
+### Predicting road-user trajectories at an urban intersection to warn of traffic conflicts before they happen
+
+From drone trajectories of a signalized intersection, the system predicts where every road user will be in the next seconds,
+computes the time-to-collision (TTC) between them, and raises a warning when two of them are heading for a conflict.
+The core of the project is a trajectory-prediction model that we develop and train ourselves, compared step by step with physics baselines.
 
 > Semester project for the course **Methods and Applications of Artificial Intelligence**.
 
-```
-🚶 Pedestrian   ~8 m    🔴 HIGH RISK
-🚗 Vehicle      ~22 m   🟡 MEDIUM
-⚠️ Pothole      ~12 m   🟡 MEDIUM
-```
+**Status:** 🚧 In development (submission 25.12.2026). Data split and physics baselines are done; reference conflicts and learned models are in progress.
 
 ---
 
-## Table of Contents
-
-- [About](#about)
-- [System Architecture](#system-architecture)
-- [Detected Classes](#detected-classes)
-- [Datasets](#datasets)
-- [Repository Structure](#repository-structure)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Evaluation](#evaluation)
-- [Roadmap](#roadmap)
-- [Team](#team)
-
----
-
-## About
-
-The goal is not just object detection, but a complete system that could be used in real driving:
-
-**camera / video → detection → tracking → distance estimation → risk assessment → warning**
-
-Each module is developed and evaluated separately, then connected into a single pipeline.
-
-## System Architecture
-
-| # | Module | Description | Technology |
-|---|---|---|---|
-| 1 | Detection | Detects objects in every frame (two models: road users + road damage and roadwork) | YOLOv8 / YOLO11 (Ultralytics) |
-| 2 | Tracking | Assigns IDs to objects across frames, tracks trajectory and approach speed | ByteTrack / BoT-SORT |
-| 3 | Distance | Estimates distance from a single camera | Pinhole camera model, optionally Depth Anything V2 |
-| 4 | Risk assessment | Combines class, distance, lane position and time-to-collision (TTC) | Rule-based |
-| 5 | Warning | Video overlay, audio alert, risk level LOW / MEDIUM / HIGH | OpenCV, Streamlit / Gradio |
-
-**Risk score:**
+## How it works
 
 ```
-risk = class_weight × distance_factor × position_factor × approach_factor
+Trajectories (FLUID, 10 Hz, metres)
+  → windows: last 2 s of each road user
+  → predictor: constant velocity | constant acceleration | learned model (MLP → GRU → + signal state → + neighbours)
+  → predicted trajectories, 5 s ahead
+  → TTC between road users along the predicted trajectories
+  → warning, evaluated against reference conflicts (TTC < 1.5 s)
 ```
 
-## Detected Classes
+## Data
 
-**MVP:**
-- vehicle (car, truck, bus, motorcycle)
-- pedestrian
-- cyclist
-- traffic sign
-- pothole
+[FLUID](https://doi.org/10.6084/m9.figshare.29974954) (Chen et al., 2025, CC BY 4.0): drone video and trajectories of signalized intersections with signal timings.
+We currently use the T-intersection: 3 recordings, 78 min, 1,515 road users.
 
-**Planned extensions:**
-- roadwork (cones, barriers)
-- road surface damage (cracks)
-- traffic sign type classification
+The data has several problems we found and handle (rotated velocity columns, oversized boxes, duplicated tracks, unreliable annotated conflicts).
+They are listed in [`data/README.md`](data/README.md).
 
-## Datasets
+**Split:** recording 2 is the test set; the first 80 % / last 20 % of recordings 1 and 3 are train / validation, separated by a guard gap so that no moment belongs to both.
 
-| Dataset | Purpose |
-|---|---|
-| [BDD100K](https://www.vis.xyz/bdd100k/) | Vehicles, pedestrians, cyclists, traffic signs and lights |
-| [RDD2022](https://github.com/sekilab/RoadDamageDetector) | Road surface damage and potholes |
-| [Roboflow Universe](https://universe.roboflow.com/) | Additional datasets for potholes, cones and roadwork |
-| [GTSRB](https://benchmark.ini.rub.de/gtsrb_dataset.html) | Traffic sign classification (optional) |
-| Own recordings | Local test set recorded on roads in Bosnia and Herzegovina |
+## Results so far
 
+**Trajectory prediction, test set, moving motor vehicles (9,650 windows).** ADE = average error up to 3 s; miss = error above 2 m.
 
-## Repository Structure
+| Method | ADE up to 3 s | Error at 3 s | Miss at 3 s | Error at 5 s |
+|---|---|---|---|---|
+| Constant velocity (velocity from the last 0.1 s) | 1.58 m | 4.05 m | 72.9 % | 9.85 m |
+| Constant acceleration (acceleration from the last 1.0 s) | 1.57 m | 4.15 m | 66.8 % | 11.30 m |
+
+Both settings were chosen on validation; test was measured once. Learned models must beat these numbers.
+
+## Repository structure
 
 ```
-road-hazard-detection/
-├── data/                 # dataset download and conversion scripts (data not in git)
-├── notebooks/            # EDA, experiments, training on Colab/Kaggle
+├── configs/              # parameters (windows and split, baselines)
+├── data/                 # data instructions and known data problems (data itself is not in git)
+├── notebooks/
+│   ├── fluid.ipynb               # 01 exploratory data analysis
+│   └── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
+├── results/              # figures and tables produced by the notebooks
+├── scripts/              # command-line entry points (e.g. building windows)
 ├── src/
-│   ├── detection/        # YOLO training and inference
-│   ├── tracking/         # object tracking
-│   ├── distance/         # camera calibration and distance estimation
-│   ├── risk/             # risk assessment logic
-│   ├── alert/            # overlay and audio warnings
-│   └── pipeline.py       # connects all modules
-├── app/                  # demo application (Streamlit / Gradio)
-├── configs/              # dataset and model configurations
-├── models/               # trained weights (or links to them)
-├── results/              # metrics, plots, example outputs
-├── docs/                 # report and presentation
-├── requirements.txt
-└── README.md
+│   ├── baselines/        # physics baselines
+│   ├── data/             # loading FLUID, windows and split
+│   └── evaluation/       # metrics, saving predictions
+├── tests/                # checks on cases with a known answer
+├── CONTRIBUTING.md       # how we work: branches, pull requests, shared formats
+└── requirements.txt
 ```
 
-## Installation
+## Reproducing the results
 
-> 🚧 **Work in progress.** The project is in its early stages; setup instructions will be finalized once the first working version is available.
-
-Planned setup:
 ```bash
-git clone https://github.com/<username>/road-hazard-detection.git
-cd road-hazard-detection
-
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-
+git clone https://github.com/scomor55/Real-Time-Road-Hazard-Detection.git
+cd Real-Time-Road-Hazard-Detection
+python -m venv .venv
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**Main dependencies:** Python 3.10+, PyTorch, Ultralytics, OpenCV, NumPy, Streamlit
+1. Download the FLUID CSV files into `data/FLUID/` (see [`data/README.md`](data/README.md)).
+2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`.
+3. Run the checks: `python -m pytest tests`
 
-## Usage
-
-> The commands below are planned and will be updated as the project progresses.
-
-**Process a video:**
-```bash
-python src/pipeline.py --source video.mp4 --output results/output.mp4
-```
-
-**Live camera:**
-```bash
-python src/pipeline.py --source 0
-```
-
-**Demo application:**
-```bash
-streamlit run app/app.py
-```
-
-## Evaluation
-
-| What we measure | Metric |
-|---|---|
-| Detection | mAP@0.5, mAP@0.5:0.95, per-class precision and recall, confusion matrix |
-| Speed | FPS on GPU and CPU |
-| Distance | Mean absolute error (m) on recordings with measured distances |
-| Risk | Recall for HIGH-risk situations, number of false alarms |
-
-Results will be published in the `results/` folder.
-
-## Roadmap
-
-- [ ] Week 1: dataset selection, environment setup
-- [ ] Week 2: data preparation and EDA
-- [ ] Weeks 3–5: training detection models
-- [ ] Week 6: tracking and distance estimation
-- [ ] Week 7: risk assessment and warnings — **MVP**
-- [ ] Weeks 8–9: experiments and ablations
-- [ ] Week 10: demo application and evaluation
-- [ ] Weeks 11–12: report, presentation and submission
+In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 
 ## Team
 
-| Member |
-|---|
-| Denan Poturak |
-| Hamza Hrnjić |
-| Safet Čomor |
-| Emir Duvnjak |
+| Member | Role |
+|---|---|
+| Emir Duvnjak | Models: architectures, training, optimisation |
+| Denan Poturak | Data and evaluation |
+| Hamza Hrnjić | Conflicts and warnings, visualisations, poster |
+| Safet Čomor | Problem definition, code and documentation |
+
+## References
+
+- Chen, Y. et al. (2025). *FLUID: A Fine-Grained Lightweight Urban Signalized-Intersection Dataset of Dense Conflict Trajectories.* Figshare. https://doi.org/10.6084/m9.figshare.29974954
