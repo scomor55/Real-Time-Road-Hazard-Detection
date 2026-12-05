@@ -8,7 +8,7 @@ The core of the project is a trajectory-prediction model that we develop and tra
 
 > Semester project for the course **Methods and Applications of Artificial Intelligence**.
 
-**Status:** 🚧 In development (submission 25.12.2026). Data split and physics baselines are done; reference conflicts and learned models are in progress.
+**Status:** 🚧 In development (submission 25.12.2026). Physics baselines and reference conflicts are done; learned models are in progress.
 
 ---
 
@@ -44,20 +44,27 @@ They are listed in [`data/README.md`](data/README.md).
 
 Both settings were chosen on validation; test was measured once. Learned models must beat these numbers.
 
+**Reference conflicts:** 25 events with TTC < 1.5 s (19 per hour) and 80 with TTC < 2.0 s, after removing tracking errors and vehicles passing in neighbouring lanes.
+
+![Where conflicts happen](results/conflicts/02_conflict_map.png)
+
 ## Repository structure
 
 ```
-├── configs/              # parameters (windows and split, baselines)
+├── configs/              # parameters (windows and split, baselines, conflict definition)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
-│   └── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
+│   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
+│   └── 03_conflicts.ipynb        # reference conflicts (TTC) and comparison with FLUID annotations
 ├── results/              # figures and tables produced by the notebooks
 ├── scripts/              # command-line entry points (e.g. building windows)
 ├── src/
 │   ├── baselines/        # physics baselines
+│   ├── conflicts/        # TTC, conflict events, comparison with annotations
 │   ├── data/             # loading FLUID, windows and split
-│   └── evaluation/       # metrics, saving predictions
+│   ├── evaluation/       # metrics, saving predictions
+│   └── viz/              # shared chart style
 ├── tests/                # checks on cases with a known answer
 ├── CONTRIBUTING.md       # how we work: branches, pull requests, shared formats
 └── requirements.txt
@@ -74,7 +81,7 @@ pip install -r requirements.txt
 ```
 
 1. Download the FLUID CSV files into `data/FLUID/` (see [`data/README.md`](data/README.md)).
-2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`.
+2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`.
 3. Run the checks: `python -m pytest tests`
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).

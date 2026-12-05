@@ -26,7 +26,7 @@ They can stay in the folder; the code ignores them.
 
 ## Known problems in the data
 
-Found while building the project (exploratory analysis in `notebooks/fluid.ipynb`).
+Found while building the project; details in `notebooks/fluid.ipynb` and `notebooks/03_conflicts.ipynb`.
 
 | Problem | Size | What we do |
 |---|---|---|
