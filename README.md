@@ -8,7 +8,7 @@ The core of the project is a trajectory-prediction model that we develop and tra
 
 > Semester project for the course **Methods and Applications of Artificial Intelligence**.
 
-**Status:** 🚧 In development (submission 25.12.2026). Physics baselines and reference conflicts are done; learned models are in progress.
+**Status:** 🚧 In development (submission 25.12.2026). Physics baselines, reference conflicts and a first warning prototype are done; learned models are in progress.
 
 ---
 
@@ -48,21 +48,28 @@ Both settings were chosen on validation; test was measured once. Learned models 
 
 ![Where conflicts happen](results/conflicts/02_conflict_map.png)
 
+**Warning prototype (physics baselines, test recording).** A warning is raised when the footprints of two road users touch along their predicted trajectories within a horizon chosen on the development recordings.
+Constant velocity warns before 8–9 of the 13 conflicts that can be warned at all (TTC < 2.0 s), but with a median lead of under 1 s and 23–50 false alarms per hour; constant acceleration raises about 1,200 false alarms per hour.
+About half of all conflicts cannot be warned with this camera, because one road user enters the view just before the conflict.
+
+![Warning trade-off](results/warnings/01_warning_curve.png)
+
 ## Repository structure
 
 ```
-├── configs/              # parameters (windows and split, baselines, conflict definition)
+├── configs/              # parameters (windows and split, baselines, conflict definition, warnings)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
 ├── docs/                 # problem definition (draft)
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
-│   └── 03_conflicts.ipynb        # reference conflicts (TTC) and comparison with FLUID annotations
+│   ├── 03_conflicts.ipynb        # reference conflicts (TTC) and comparison with FLUID annotations
+│   └── 04_warnings.ipynb         # early warnings from predicted trajectories (prototype)
 ├── results/              # figures and tables produced by the notebooks
 ├── scripts/              # command-line entry points (e.g. building windows)
 ├── src/
 │   ├── baselines/        # physics baselines
-│   ├── conflicts/        # TTC, conflict events, comparison with annotations
+│   ├── conflicts/        # TTC, conflict events, comparison with annotations, warnings
 │   ├── data/             # loading FLUID, windows and split
 │   ├── evaluation/       # metrics, saving predictions
 │   └── viz/              # shared chart style
@@ -82,7 +89,7 @@ pip install -r requirements.txt
 ```
 
 1. Download the FLUID CSV files into `data/FLUID/` (see [`data/README.md`](data/README.md)).
-2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`.
+2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`, `04_warnings.ipynb`.
 3. Run the checks: `python -m pytest tests`
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
@@ -99,6 +106,10 @@ Research questions, measurable goals, scope and limitations: [`docs/problem_defi
 | Denan Poturak | Data and evaluation |
 | Hamza Hrnjić | Conflicts and warnings, visualisations, poster |
 | Safet Čomor | Problem definition, code and documentation |
+
+## Use of AI tools
+
+Parts of the code, documentation and analysis were developed with the help of an AI assistant (Claude, Anthropic). The team ran and reviewed every result in this repository.
 
 ## References
 

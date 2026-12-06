@@ -1,0 +1,33 @@
+# Early warnings from predicted trajectories and how they are evaluated
+
+fps: 10
+hist_steps: 20                 # a road user takes part once it has 2 s of history (same as the models)
+fut_steps: 50                  # predictions reach 5 s ahead
+min_relative_speed_mps: 1.0    # pairs moving together (queues) are not warned about, as in the reference
+speed_lag_steps: 5             # current velocity for that filter and for the heading: last 0.5 s
+heading_min_speed_mps: 1.0     # below this the heading is held at its last value
+
+min_warning_frames: 2          # a warning must last at least 0.2 s
+merge_gap_s: 1.0               # warning frames of one pair closer than this form one warning
+
+max_lead_s: 5.0                # lead times are capped at the prediction horizon
+timely_lead_s: 2.0             # a warning is "timely" if it comes at least 2 s before the conflict
+horizons_s: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]   # warning horizons compared
+
+# Which reference events a warning must precede (src/conflicts/ttc.py, configs/conflicts.yaml).
+# TTC < 1.5 s gives only 13 events in 78 min, too few to compare methods, so the main
+# evaluation uses the 52 events at TTC < 2.0 s; 1.5 s is reported as well.
+event_threshold_s: 2.0
+# A warning before a pair that reached TTC < 3.0 s is not counted as a false alarm (near conflict)
+lenient_threshold_s: 3.0
+
+# Operating point: chosen on recordings 1 and 3 (development), then measured once on recording 2 (test).
+# Rule: the shortest horizon with the highest recall on development; a longer one only adds false alarms there.
+
+# Predictors compared (src/baselines/physics.py); the learned models are added here later.
+# Velocity from the last 0.1 s and acceleration from the last 1.0 s were the best settings for
+# trajectory error on validation (notebook 02); 0.5 s velocity is a smoother variant.
+methods:
+  constant velocity (0.1 s): {kind: constant_velocity, velocity_lag: 1}
+  constant velocity (0.5 s): {kind: constant_velocity, velocity_lag: 5}
+  constant acceleration (1.0 s): {kind: constant_acceleration, velocity_lag: 1, acceleration_lag: 10}
