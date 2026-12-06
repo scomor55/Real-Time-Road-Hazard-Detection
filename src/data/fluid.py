@@ -26,6 +26,24 @@ CLASS_GROUPS = {
 
 VULNERABLE_CLASSES = {"pedestrian", "moped", "tricycle"}
 
+# Columns that must never be model inputs (see data/README.md).
+# Computed from the whole track, so at the moment of prediction they contain the future
+# (route, exit, turn, and the moment and signal state when the vehicle enters / leaves the intersection).
+FUTURE_COLUMNS = (
+    "exit_direction", "overall_direction", "turn",
+    "in_time", "out_time", "in_state", "in_cycle", "out_state", "out_cycle", "in_delta", "out_delta", "geometry",
+)
+# Wrong for part of the tracks (rotated by up to 90 degrees): velocity and heading are computed from positions.
+UNRELIABLE_COLUMNS = ("vx", "vy", "ax", "ay", "yaw", "course")
+FORBIDDEN_INPUT_COLUMNS = FUTURE_COLUMNS + UNRELIABLE_COLUMNS
+
+
+def check_model_inputs(columns) -> None:
+    """Raise if any forbidden column (future information or unreliable kinematics) is among model inputs."""
+    bad = sorted(set(columns) & set(FORBIDDEN_INPUT_COLUMNS))
+    if bad:
+        raise ValueError(f"forbidden model inputs: {bad}")
+
 
 def find_files(data_dir: Path, pattern: str) -> list[Path]:
     """Return all files under ``data_dir`` matching ``pattern``, sorted by name."""
@@ -111,6 +129,24 @@ def apply_homography(h: np.ndarray, px: np.ndarray) -> np.ndarray:
     """Map pixel points (N, 2) to ground-plane points (N, 2) with homography ``h``."""
     pts = h @ np.column_stack([px, np.ones(len(px))]).T
     return (pts[:2] / pts[2]).T
+
+
+def add_raw_positions(traj: pd.DataFrame) -> pd.DataFrame:
+    """Add ``raw_x_m``, ``raw_y_m``: positions in metres from the raw detections, without smoothing.
+
+    FLUID gives metres only for the smoothed centre (``cx_m``, ``cy_m`` from ``smooth_cx``,
+    ``smooth_cy``). For every recording a homography pixels -> metres is fitted on the smoothed
+    pairs and applied to the raw centre (``cx``, ``cy``). Interpolated rows (``isReal == 0``)
+    have no raw detection, so they keep the published position.
+    """
+    out = traj.copy()
+    out["raw_x_m"], out["raw_y_m"] = out["cx_m"].to_numpy(float), out["cy_m"].to_numpy(float)
+    for _, d in out.groupby("recording"):
+        real = d[d["isReal"] == 1]
+        h = fit_homography(real[["smooth_cx", "smooth_cy"]].to_numpy(float), real[["cx_m", "cy_m"]].to_numpy(float))
+        xy = apply_homography(h, real[["cx", "cy"]].to_numpy(float))
+        out.loc[real.index, "raw_x_m"], out.loc[real.index, "raw_y_m"] = xy[:, 0], xy[:, 1]
+    return out
 
 
 # Codes used in the *_Route.csv files (inferred from the data).
