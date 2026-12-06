@@ -8,6 +8,7 @@ min_relative_speed_mps: 1.0         # ignore pairs whose relative speed is below
 min_track_displacement_m: 5.0       # drop parked road users (pedestrians are always kept)
 box_margin_m: 0.3                   # FLUID boxes are larger than vehicles: remove this from every side
 max_speed_mps: 25.0                 # faster rows are tracker jumps (90 km/h in an urban intersection)
+edge_trim_s: 1.0                    # drop the first and last second of every track: boxes cut by the image border
 artifact_overlap_m: 0.3             # pairs overlapping by more than this are tracking errors
 merge_gap_s: 1.0                    # frames below threshold closer than this belong to one event
 min_event_frames: 2                 # shorter events are noise

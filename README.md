@@ -44,7 +44,7 @@ They are listed in [`data/README.md`](data/README.md).
 
 Both settings were chosen on validation; test was measured once. Learned models must beat these numbers.
 
-**Reference conflicts:** 25 events with TTC < 1.5 s (19 per hour) and 80 with TTC < 2.0 s, after removing tracking errors and vehicles passing in neighbouring lanes.
+**Reference conflicts:** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
 
 ![Where conflicts happen](results/conflicts/02_conflict_map.png)
 
@@ -53,6 +53,7 @@ Both settings were chosen on validation; test was measured once. Learned models 
 ```
 ├── configs/              # parameters (windows and split, baselines, conflict definition)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
+├── docs/                 # problem definition (draft)
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
@@ -85,6 +86,10 @@ pip install -r requirements.txt
 3. Run the checks: `python -m pytest tests`
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
+
+## Problem definition
+
+Research questions, measurable goals, scope and limitations: [`docs/problem_definition.md`](docs/problem_definition.md).
 
 ## Team
 
