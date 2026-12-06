@@ -32,6 +32,7 @@ class ConflictConfig:
     min_track_displacement_m: float = 5.0
     box_margin_m: float = 0.3
     max_speed_mps: float = 25.0
+    edge_trim_s: float = 1.0
     artifact_overlap_m: float = 0.3
     merge_gap_s: float = 1.0
     min_event_frames: int = 2
@@ -97,6 +98,10 @@ def prepare_agents(traj: pd.DataFrame, cfg: ConflictConfig, fps: float = 10.0) -
       moves slower than 1 m/s (direction of a nearly stopped object is noise);
     * rows faster than ``max_speed_mps`` (90 km/h) are dropped: in an urban
       intersection they are position jumps of the tracker, not real motion;
+    * the first and last ``edge_trim_s`` of every track are dropped: road users
+      enter and leave the view at the image border, where their box is cut, so
+      the centre seems to brake hard in the last frames (a fake rear-end
+      conflict with the follower) and to jump in the first ones;
     * footprint size ``length`` / ``width``: FLUID boxes are larger than the
       vehicles (median car box 5.2 x 2.5 m against about 4.7 x 1.85 m for a real
       car), so ``box_margin_m`` is removed from every side of the box.
@@ -109,6 +114,10 @@ def prepare_agents(traj: pd.DataFrame, cfg: ConflictConfig, fps: float = 10.0) -
     types = g["type"].first()
     keep = disp.index[(disp >= cfg.min_track_displacement_m) | (types == "pedestrian")]
     agents = traj[traj["id"].isin(keep)].sort_values(["id", "frame"]).copy()
+    g = agents.groupby("id")
+    trim = cfg.edge_trim_s * fps
+    agents = agents[(agents["frame"] >= g["frame"].transform("min") + trim)
+                    & (agents["frame"] <= g["frame"].transform("max") - trim)]
     g = agents.groupby("id")
     dt = (g["frame"].shift(-1) - g["frame"].shift(1)) / fps
     agents["vx"] = ((g["cx_m"].shift(-1) - g["cx_m"].shift(1)) / dt)

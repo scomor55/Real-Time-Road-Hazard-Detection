@@ -44,7 +44,7 @@ They are listed in [`data/README.md`](data/README.md).
 
 Both settings were chosen on validation; test was measured once. Learned models must beat these numbers.
 
-**Reference conflicts:** 25 events with TTC < 1.5 s (19 per hour) and 80 with TTC < 2.0 s, after removing tracking errors and vehicles passing in neighbouring lanes.
+**Reference conflicts:** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
 
 ![Where conflicts happen](results/conflicts/02_conflict_map.png)
 
