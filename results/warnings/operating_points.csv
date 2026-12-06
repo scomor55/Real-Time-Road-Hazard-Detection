@@ -1,0 +1,4 @@
+method,horizon_s,"recall (TTC<2.0 s, warnable)",timely recall (>= 2 s),median lead (s),false alarms per hour,"recall (TTC<1.5 s, warnable)",recall (all events),warnable events,all events
+constant velocity (0.1 s),2.5,0.6923076923076923,0.0,0.8,50.050556117290185,0.8,0.4090909090909091,13,22
+constant velocity (0.5 s),2.5,0.6153846153846154,0.0,0.75,22.75025278058645,0.8,0.36363636363636365,13,22
+constant acceleration (1.0 s),5.0,0.8461538461538461,0.23076923076923078,1.0,1217.138523761375,0.8,0.5,13,22
