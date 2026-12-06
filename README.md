@@ -41,8 +41,9 @@ They are listed in [`data/README.md`](data/README.md).
 |---|---|---|---|---|
 | Constant velocity (velocity from the last 0.1 s) | 1.58 m | 4.05 m | 72.9 % | 9.85 m |
 | Constant acceleration (acceleration from the last 1.0 s) | 1.57 m | 4.15 m | 66.8 % | 11.30 m |
+| Constant acceleration with stop (velocity from 0.5 s, acceleration from 1.0 s) | **1.25 m** | 3.19 m | 53.4 % | 8.40 m |
 
-Both settings were chosen on validation; test was measured once. Learned models must beat these numbers.
+All settings were chosen on validation; test was measured once. Learned models must beat these numbers.
 
 **Reference conflicts:** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
 

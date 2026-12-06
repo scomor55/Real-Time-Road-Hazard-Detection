@@ -54,6 +54,26 @@ def test_constant_acceleration_is_exact_on_accelerating_line():
     assert not np.allclose(constant_velocity(hist, 50), fut, atol=0.55)  # CV misses the acceleration: 25 m at 5 s
 
 
+def test_constant_acceleration_with_stop_never_reverses():
+    # 12 m/s and braking at 3 m/s^2: now (t = 2 s) the speed is 6 m/s, so the car stops 6 m further
+    hist = straight_track(1, "r", 21, v=(12.0, 0.0), a=(-3.0, 0.0))[["cx_m", "cy_m"]].to_numpy()[None]
+    stop_x = hist[0, -1, 0] + 6.0
+    pred = constant_acceleration(hist, 50, velocity_lag=1, acceleration_lag=10, stop=True)
+    assert np.all(np.diff(pred[0, :, 0]) >= 0)  # never moves backwards
+    # velocity from the last step lags by half a step (0.05 s), so the stop is 0.3 m further
+    assert np.isclose(pred[0, -1, 0], stop_x, atol=0.35)
+    plain = constant_acceleration(hist, 50, velocity_lag=1, acceleration_lag=10)
+    assert plain[0, -1, 0] < stop_x - 10  # without the stop it reverses: 11.25 m instead of 24 m
+
+
+def test_stop_does_not_change_accelerating_or_turning_road_users():
+    speeding_up = straight_track(1, "r", 21, v=(5.0, 0.0), a=(2.0, 0.0))[["cx_m", "cy_m"]].to_numpy()[None]
+    # turning at constant speed: the acceleration points sideways, the speed does not drop
+    ang = np.arange(21) / 10 * 0.3
+    turning = np.stack([20 * np.sin(ang), 20 * (1 - np.cos(ang))], axis=1)[None]
+    for hist in (speeding_up, turning):
+        assert np.allclose(constant_acceleration(hist, 50, stop=True), constant_acceleration(hist, 50))
+
 def test_metrics_on_known_errors():
     errors = np.tile(np.arange(1, 51) / 10, (4, 1))  # error grows 0.1 m per step
     m = metrics(errors)

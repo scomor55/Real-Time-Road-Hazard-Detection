@@ -30,7 +30,7 @@ From the last 2 seconds of drone trajectories at a signalized intersection, pred
 
 | Goal | Measure | Baseline so far (test recording) |
 |---|---|---|
-| The learned model predicts better than physics | Average error up to 3 s (ADE) on moving motor vehicles, with bootstrap confidence intervals; miss rate (error above 2 m) at 3 s | Constant velocity 1.58 m, constant acceleration 1.57 m; miss rate at 3 s 73 % and 67 % |
+| The learned model predicts better than physics | Average error up to 3 s (ADE) on moving motor vehicles, with bootstrap confidence intervals; miss rate (error above 2 m) at 3 s | Constant velocity 1.58 m, constant acceleration 1.57 m, constant acceleration with stop 1.25 m; miss rate at 3 s 73 %, 67 % and 53 % |
 | Context helps where it should | Error for vehicles starting from rest and for turning vehicles, with and without signal state and neighbours | to be measured |
 | Warnings come early enough | Share of conflicts warned at least 2 s before they start, and median lead time | Constant velocity: median lead under 1 s, no conflict warned 2 s ahead |
 | Warnings are usable | False alarms per hour at the same share of detected conflicts | Constant velocity: 8–9 of 13 warnable conflicts at 23–50 false alarms per hour |
