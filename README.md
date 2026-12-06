@@ -26,16 +26,17 @@ Trajectories (FLUID, 10 Hz, metres)
 ## Data
 
 [FLUID](https://doi.org/10.6084/m9.figshare.29974954) (Chen et al., 2025, CC BY 4.0): drone video and trajectories of signalized intersections with signal timings.
-We currently use the T-intersection: 3 recordings, 78 min, 1,515 road users.
+We use all three intersections: TI (T-intersection, 3 recordings, 78 min), FI (four-leg, 8 recordings, 170 min) and FIDRT (four-leg with separate right-turn lanes and protected left turns, 3 recordings, 57 min), together 5.1 hours and 20,860 road users.
 
 The data has several problems we found and handle (rotated velocity columns, oversized boxes, duplicated tracks, unreliable annotated conflicts, positions smoothed with future frames).
 They are listed in [`data/README.md`](data/README.md).
 
-**Split:** recording 2 is the test set; the first 80 % / last 20 % of recordings 1 and 3 are train / validation, separated by a guard gap so that no moment belongs to both.
+**Split:** the first 80 % / last 20 % of TI recordings 1 and 3 and of all FI recordings are train / validation, separated by a guard gap so that no moment belongs to both.
+There are two test sets: **test A** is TI recording 2 (a known intersection, a recording never used in training) and **test B** is all of FIDRT (an intersection the models never see), which shows whether a model learned how road users move or only the lanes of the training intersections.
 
 ## Results so far
 
-**Trajectory prediction, test set, moving motor vehicles (9,650 windows).** ADE = average error up to 3 s; miss = error above 2 m.
+**Trajectory prediction, test A (TI recording 2), moving motor vehicles (9,650 windows).** ADE = average error up to 3 s; miss = error above 2 m.
 
 | Method | ADE up to 3 s | Error at 3 s | Miss at 3 s | Error at 5 s |
 |---|---|---|---|---|
@@ -43,9 +44,17 @@ They are listed in [`data/README.md`](data/README.md).
 | Constant acceleration (acceleration from the last 1.0 s) | 1.57 m | 4.15 m | 66.8 % | 11.30 m |
 | Constant acceleration with stop (velocity from 0.5 s, acceleration from 1.0 s) | **1.25 m** | 3.19 m | 53.4 % | 8.40 m |
 
-All settings were chosen on validation; test was measured once. Learned models must beat these numbers.
+**Test B (FIDRT, 41,962 windows).**
 
-**Reference conflicts:** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
+| Method | ADE up to 3 s | Error at 3 s | Miss at 3 s | Error at 5 s |
+|---|---|---|---|---|
+| Constant velocity (velocity from the last 0.1 s) | 1.56 m | 4.14 m | 78.4 % | 10.42 m |
+| Constant acceleration (acceleration from the last 1.0 s) | 1.25 m | 3.37 m | 59.7 % | 9.40 m |
+| Constant acceleration with stop (velocity from 0.5 s, acceleration from 1.0 s) | **1.07 m** | 2.78 m | 52.9 % | 7.49 m |
+
+All settings were chosen on validation (TI and FI); each test set was measured once. The choices are the same as with TI alone. Learned models must beat these numbers on both test sets.
+
+**Reference conflicts (TI):** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
 
 ![Where conflicts happen](results/conflicts/02_conflict_map.png)
 
@@ -66,7 +75,8 @@ About half of all conflicts cannot be warned with this camera, because one road 
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
 │   ├── 03_conflicts.ipynb        # reference conflicts (TTC) and comparison with FLUID annotations
 │   ├── 04_warnings.ipynb         # early warnings from predicted trajectories (prototype)
-│   └── 05_leakage_checks.ipynb   # forbidden input columns; smoothed positions contain 0.4 s of future
+│   ├── 05_leakage_checks.ipynb   # forbidden input columns; smoothed positions contain 0.4 s of future
+│   └── 06_all_intersections.ipynb  # TI, FI and FIDRT: overview, split with test B, baselines
 ├── results/              # figures and tables produced by the notebooks
 ├── scripts/              # command-line entry points (e.g. building windows)
 ├── src/
@@ -91,7 +101,8 @@ pip install -r requirements.txt
 ```
 
 1. Download the FLUID CSV files into `data/FLUID/` (see [`data/README.md`](data/README.md)).
-2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`, `04_warnings.ipynb`, `05_leakage_checks.ipynb`.
+2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`, `04_warnings.ipynb`, `05_leakage_checks.ipynb`, `06_all_intersections.ipynb`.
+   Notebooks 02–05 use TI only; 06 uses all three intersections and saves the windows for the models (`data/processed/windows.npz`, also built by `python -m scripts.make_windows`).
 3. Run the checks: `python -m pytest tests`
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).

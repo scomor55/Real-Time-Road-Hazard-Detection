@@ -1,4 +1,8 @@
-"""Build the windows for all recordings and save them in the shared format.
+"""Build the windows for all recordings of all intersections and save them in the shared format.
+
+Reads every trajectory file under FLUID_DIR (or data/FLUID): TI, FI and FIDRT,
+one folder per intersection (see data/README.md). Splits: train / val (TI
+recordings 1 and 3, FI), test (test A, TI recording 2), test_b (FIDRT).
 
 Usage (from the repository root):
     python -m scripts.make_windows            # uses configs/data.yaml and FLUID_DIR or data/FLUID
@@ -8,6 +12,7 @@ import os
 import re
 from pathlib import Path
 
+import pandas as pd
 import yaml
 
 from src.data.fluid import find_files, load_trajectories
@@ -24,7 +29,8 @@ def main() -> None:
     hist, fut = window_arrays(windows, positions, cfg)
     out = ROOT / "data" / "processed" / "windows"
     save_windows(out, windows, hist, fut)
-    print(windows["split"].value_counts().to_dict(), "->", out.with_suffix(".npz"))
+    print(pd.crosstab(windows["intersection"], windows["split"]))
+    print("->", out.with_suffix(".npz"))
 
 
 if __name__ == "__main__":
