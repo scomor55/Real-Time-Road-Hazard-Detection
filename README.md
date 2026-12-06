@@ -53,6 +53,7 @@ Both settings were chosen on validation; test was measured once. Learned models 
 ```
 ├── configs/              # parameters (windows and split, baselines, conflict definition)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
+├── docs/                 # problem definition (draft)
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
@@ -86,6 +87,10 @@ pip install -r requirements.txt
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 
+## Problem definition
+
+Research questions, measurable goals, scope and limitations: [`docs/problem_definition.md`](docs/problem_definition.md).
+
 ## Team
 
 | Member | Role |
@@ -94,6 +99,10 @@ In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of 
 | Denan Poturak | Data and evaluation |
 | Hamza Hrnjić | Conflicts and warnings, visualisations, poster |
 | Safet Čomor | Problem definition, code and documentation |
+
+## Use of AI tools
+
+Parts of the code, documentation and analysis were developed with the help of an AI assistant (Claude, Anthropic). The team ran and reviewed every result in this repository.
 
 ## References
 
