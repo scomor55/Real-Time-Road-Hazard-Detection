@@ -37,15 +37,27 @@ def constant_velocity(hist: np.ndarray, fut_steps: int, velocity_lag: int = 1, f
 
 
 def constant_acceleration(hist: np.ndarray, fut_steps: int, velocity_lag: int = 1,
-                          acceleration_lag: int = 10, fps: int = 10) -> np.ndarray:
+                          acceleration_lag: int = 10, fps: int = 10, stop: bool = False) -> np.ndarray:
     """p(t) = p_now + v t + a t^2 / 2.
 
     v is the velocity of the last ``velocity_lag`` steps; a is the change of
     that velocity over the last ``acceleration_lag`` steps. Needs
     ``acceleration_lag + velocity_lag`` steps of history.
+
+    With ``stop=True`` a braking road user stops and stays instead of reversing.
+    Only the part of a along the direction of motion decides braking (the
+    sideways part only turns); the stop time is |v| / (-a_along), and after it
+    the time is held at the stop time, so the position no longer changes.
     """
     v_now = velocity(hist, velocity_lag, fps=fps)
     v_before = velocity(hist, velocity_lag, end=acceleration_lag, fps=fps)
     a = (v_now - v_before) / (acceleration_lag / fps)
-    t = future_times(fut_steps, fps)[None]
+    t = future_times(fut_steps, fps)[None, :, 0]                      # (1, fut_steps)
+    if stop:
+        speed_now = np.linalg.norm(v_now, axis=1)
+        a_along = (a * v_now).sum(axis=1) / np.maximum(speed_now, 1e-6)
+        braking = (a_along < 0) & (speed_now > 1e-6)
+        t_stop = np.where(braking, speed_now / np.maximum(-a_along, 1e-6), np.inf)
+        t = np.minimum(t, t_stop[:, None])
+    t = t[..., None]
     return hist[:, -1][:, None, :] + v_now[:, None, :] * t + 0.5 * a[:, None, :] * t**2

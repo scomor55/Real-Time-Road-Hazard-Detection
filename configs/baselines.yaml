@@ -9,3 +9,9 @@ constant_velocity:
 
 constant_acceleration:
   acceleration_lag_steps: [2, 5, 10] # acceleration from the change of velocity over 0.2 / 0.5 / 1.0 s
+
+constant_acceleration_stop:          # step 2b: a braking road user stops and stays instead of reversing
+  # first round: velocity 0.1 / 0.5 s, acceleration 1.0 / 1.5 / 1.9 s; the best (0.5 s, 1.0 s) was at the edge,
+  # so velocity 0.2 / 1.0 s and acceleration 0.5 s were added
+  velocity_lag_steps: [1, 2, 5, 10]           # velocity from the last 0.1 / 0.2 / 0.5 / 1.0 s
+  acceleration_lag_steps: [5, 10, 15, 19]     # 0.5 / 1.0 / 1.5 / 1.9 s; velocity_lag + acceleration_lag must fit in the 2 s history
