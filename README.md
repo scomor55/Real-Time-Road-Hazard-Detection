@@ -100,10 +100,6 @@ Research questions, measurable goals, scope and limitations: [`docs/problem_defi
 | Hamza Hrnjić | Conflicts and warnings, visualisations, poster |
 | Safet Čomor | Problem definition, code and documentation |
 
-## Use of AI tools
-
-Parts of the code, documentation and analysis were developed with the help of an AI assistant (Claude, Anthropic). The team ran and reviewed every result in this repository.
-
 ## References
 
 - Chen, Y. et al. (2025). *FLUID: A Fine-Grained Lightweight Urban Signalized-Intersection Dataset of Dense Conflict Trajectories.* Figshare. https://doi.org/10.6084/m9.figshare.29974954
