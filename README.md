@@ -28,7 +28,7 @@ Trajectories (FLUID, 10 Hz, metres)
 [FLUID](https://doi.org/10.6084/m9.figshare.29974954) (Chen et al., 2025, CC BY 4.0): drone video and trajectories of signalized intersections with signal timings.
 We currently use the T-intersection: 3 recordings, 78 min, 1,515 road users.
 
-The data has several problems we found and handle (rotated velocity columns, oversized boxes, duplicated tracks, unreliable annotated conflicts).
+The data has several problems we found and handle (rotated velocity columns, oversized boxes, duplicated tracks, unreliable annotated conflicts, positions smoothed with future frames).
 They are listed in [`data/README.md`](data/README.md).
 
 **Split:** recording 2 is the test set; the first 80 % / last 20 % of recordings 1 and 3 are train / validation, separated by a guard gap so that no moment belongs to both.
@@ -64,7 +64,8 @@ About half of all conflicts cannot be warned with this camera, because one road 
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
 │   ├── 03_conflicts.ipynb        # reference conflicts (TTC) and comparison with FLUID annotations
-│   └── 04_warnings.ipynb         # early warnings from predicted trajectories (prototype)
+│   ├── 04_warnings.ipynb         # early warnings from predicted trajectories (prototype)
+│   └── 05_leakage_checks.ipynb   # forbidden input columns; smoothed positions contain 0.4 s of future
 ├── results/              # figures and tables produced by the notebooks
 ├── scripts/              # command-line entry points (e.g. building windows)
 ├── src/
@@ -89,7 +90,7 @@ pip install -r requirements.txt
 ```
 
 1. Download the FLUID CSV files into `data/FLUID/` (see [`data/README.md`](data/README.md)).
-2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`, `04_warnings.ipynb`.
+2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`, `04_warnings.ipynb`, `05_leakage_checks.ipynb`.
 3. Run the checks: `python -m pytest tests`
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).

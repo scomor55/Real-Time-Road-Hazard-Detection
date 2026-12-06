@@ -49,10 +49,14 @@ def kept_tracks(traj: pd.DataFrame, cfg: WindowConfig) -> pd.DataFrame:
     return tracks[~parked]
 
 
-def track_positions(traj: pd.DataFrame, track_uids) -> dict[str, np.ndarray]:
-    """Positions (n, 2) in metres per track, ordered by frame."""
+def track_positions(traj: pd.DataFrame, track_uids, columns=("cx_m", "cy_m")) -> dict[str, np.ndarray]:
+    """Positions (n, 2) in metres per track, ordered by frame.
+
+    ``columns`` selects which positions: the published smoothed ones by default, or
+    ``("raw_x_m", "raw_y_m")`` from :func:`src.data.fluid.add_raw_positions`.
+    """
     sub = traj[traj["track_uid"].isin(set(track_uids))].sort_values("frame")
-    return {uid: d[["cx_m", "cy_m"]].to_numpy() for uid, d in sub.groupby("track_uid")}
+    return {uid: d[list(columns)].to_numpy() for uid, d in sub.groupby("track_uid")}
 
 
 def build_windows(traj: pd.DataFrame, cfg: WindowConfig) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
