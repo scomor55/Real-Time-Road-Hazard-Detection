@@ -1,0 +1,10 @@
+date,who,change,validation,seeds,val_ADE_3s_m,spread_m,val_miss_3s_%,conclusion
+2026-12-06,Emir,"CV, velocity from the last 0.1 s (reference)",TI + FI,,1.19,,60.9,best CV setting on the new validation
+2026-12-06,Emir,"CA + stop, velocity 0.5 s, acceleration 1.0 s (reference)",TI + FI,,1.02,,52.4,best physics baseline; same choice as with TI alone
+2026-12-06,Emir,"MLP 2 x 256, agent frame, all road users + type",TI + FI,3,0.807,0.008,42.0,-21 % against CA + stop; first learned model
+2026-12-06,Emir,"MLP, global frame (only change: coordinates)",TI + FI,3,1.082,0.027,49.3,worse than CA + stop up to 3 s; small motions lost in absolute coordinates
+2026-12-06,Emir,"MLP, relative frame (only change: no rotation)",TI + FI,3,0.785,0.006,38.6,better than agent on seen intersections; see the next rows
+2026-12-06,Emir,"MLP agent frame, trained on FI only",TI (unseen),3,1.265,0.100,66.9,about as good as CA + stop (1.22 m; miss 54.6 %) on a new intersection
+2026-12-06,Emir,"MLP relative frame, trained on FI only",TI (unseen),3,2.031,0.109,86.0,falls apart on a new intersection: uses the camera orientation
+2026-12-06,Emir,"MLP global frame, trained on FI only",TI (unseen),3,3.669,0.185,93.8,falls apart on a new intersection
+2026-12-06,Emir,Decision,,,,,,"agent frame for all further models; every candidate also checked with training on FI only, measured on TI validation"

@@ -1,0 +1,16 @@
+# Learned models. Every choice is made on validation (ADE up to 3 s, moving motor vehicles);
+# the test sets are measured once, after the final model is chosen.
+
+training:
+  learning_rate: 0.001     # Adam
+  batch_size: 512
+  max_epochs: 100
+  patience: 6              # early stopping: stop after 6 epochs without a better validation ADE
+  seeds: [0, 1, 2]         # every model is trained 3 times; the spread shows how much is chance
+  train_on: all            # all road users of the train split; the type is an input
+
+mlp:
+  hidden: [256, 256]       # two hidden layers of 256 neurons, ReLU
+  frame: agent             # agent | relative | global (see src/models/frames.py)
+  heading_lag_steps: 10    # direction of motion from the displacement over the last 1 s
+  min_heading_displacement_m: 0.5   # below this the whole 2 s history is used; still below: direction unknown
