@@ -1,0 +1,225 @@
+"""Final evaluation: chosen models and physics baselines on validation (report half), test A and test B.
+
+The test sets are opened only with ``--confirm-test``: they are measured once,
+after the model has been chosen on validation (rule in the README).
+
+Usage (from the repository root):
+    python -m scripts.evaluate_final --experiments mlp_wide gru --chosen gru            # validation only
+    python -m scripts.evaluate_final --experiments mlp_wide gru --chosen gru --confirm-test
+    python -m scripts.evaluate_final ... --history raw --confirm-test     # history from raw positions
+
+For every method and split: metrics (mean over seeds and their spread),
+95 % intervals with two resampling units (60 s blocks of a recording, and road
+users), the paired difference against CA + stop, errors by subgroup, and the
+speed of the models. Predictions of the chosen model (seed 0) and of the
+baselines are saved in the shared format (``preds/``) for the conflict warnings.
+Writes ``results/final[_raw]/``.
+"""
+
+import argparse
+import json
+import os
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+import yaml
+
+from scripts.train_model import CONTEXT_FILES, PROCESSED, VALIDATION_BLOCK_S
+from src.baselines.physics import constant_acceleration, constant_velocity, speed
+from src.data.fluid import find_files, load_routes
+from src.data.windows import load_windows, validation_half
+from src.evaluation.bootstrap import cluster_bootstrap, paired_difference, time_block_clusters, window_ade
+from src.evaluation.metrics import displacement_errors, metrics, moving_motor_vehicles
+from src.evaluation.predictions import save_predictions
+from src.evaluation.subgroups import evaluation_labels, subgroup_metrics
+from src.models.build import build_net
+from src.models.frames import from_frame
+from src.models.mlp import n_parameters
+from src.training.data import load_context, model_data
+from src.training.train import load_checkpoint, predict, set_threads
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKPOINTS = ROOT / "checkpoints" / "experiments"
+BASELINES = {"CV": dict(velocity_lag=1), "CA + stop": dict(velocity_lag=5, acceleration_lag=10, stop=True)}
+REFERENCE = "CA + stop"
+
+
+def choose_physics(hist: np.ndarray, fut: np.ndarray, mask: np.ndarray) -> dict:
+    """Settings of CV and CA + stop chosen again on the given validation windows (used with raw history,
+    where noise makes longer velocity periods better). Same grid idea as in notebook 02."""
+    chosen = {}
+    cv = {lag: metrics(displacement_errors(constant_velocity(hist[mask], fut.shape[1], velocity_lag=lag), fut[mask]))["ADE_3s_m"]
+          for lag in (1, 2, 3, 5, 10)}
+    chosen["CV"] = dict(velocity_lag=min(cv, key=cv.get))
+    ca = {(v, a): metrics(displacement_errors(constant_acceleration(hist[mask], fut.shape[1], velocity_lag=v,
+                                                                     acceleration_lag=a, stop=True), fut[mask]))["ADE_3s_m"]
+          for v in (3, 5, 10) for a in (10, 15, 19)}
+    v, a = min(ca, key=ca.get)
+    chosen["CA + stop"] = dict(velocity_lag=v, acceleration_lag=a, stop=True)
+    print("physics settings chosen on validation:", chosen, flush=True)
+    return chosen
+
+
+def physics(name: str, hist: np.ndarray, fut_steps: int) -> np.ndarray:
+    kw = BASELINES[name]
+    if "acceleration_lag" in kw:
+        return constant_acceleration(hist, fut_steps, **kw)
+    return constant_velocity(hist, fut_steps, **kw)
+
+
+def experiment_predictions(name: str, meta, hist, fut, raw: bool) -> tuple[list[np.ndarray], dict]:
+    """Predictions (intersection coordinates) of every seed of an experiment, and facts about the model."""
+    paths = sorted((CHECKPOINTS / name).glob("seed*.pt"))
+    if not paths:
+        raise FileNotFoundError(f"no checkpoints for {name} in {CHECKPOINTS / name}")
+    settings = torch.load(paths[0], map_location="cpu", weights_only=False)["settings"]
+    context = {}
+    for c in settings.get("context", []):
+        path = PROCESSED / CONTEXT_FILES[c]
+        if raw and c == "neighbours":
+            path = path.with_name(path.stem + "_raw" + path.suffix)
+        context[c] = load_context(path, meta["window_id"].to_numpy())
+    d = model_data(meta, hist, fut, settings["frame"], settings["heading_lag_steps"],
+                   settings["min_heading_displacement_m"], settings["model"],
+                   context.get("signal"), context.get("neighbours"))
+    preds, facts = [], {}
+    for path in paths:
+        model, _ = load_checkpoint(path, build_net)
+        preds.append(from_frame(predict(model, d["x"]), d["origin"], d["angle"]))
+        facts = {"parameters": n_parameters(model), "seeds": len(paths), **speed_of(model, d["x"])}
+    return preds, facts
+
+
+def speed_of(model, x: np.ndarray) -> dict:
+    """Milliseconds per window: in batches of 1,024 windows, and one window at a time (latency)."""
+    with torch.no_grad():
+        xb = torch.as_tensor(x[:8192])
+        model(xb[:1024])
+        start = time.perf_counter()
+        for i in range(0, len(xb), 1024):
+            model(xb[i:i + 1024])
+        batch_ms = 1000 * (time.perf_counter() - start) / len(xb)
+        start = time.perf_counter()
+        for i in range(200):
+            model(xb[i:i + 1])
+        single_ms = 1000 * (time.perf_counter() - start) / 200
+    return {"ms_per_window_batch": batch_ms, "ms_single_window": single_ms}
+
+
+def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: bool, routes,
+                   chosen: str | None, suspicious: np.ndarray, seen_in_training: np.ndarray,
+                   label_hist: np.ndarray) -> dict:
+    """Everything for one split; returns the summary rows.
+
+    ``label_hist``: the smoothed history, used only for the evaluation labels (moving, situation), so that
+    results with raw and with smoothed history are on exactly the same windows.
+    """
+    bcfg = yaml.safe_load(open(ROOT / "configs" / "baselines.yaml"))
+    moving = moving_motor_vehicles(meta, speed(label_hist, bcfg["moving_speed_lag_steps"]), bcfg["moving_min_speed_mps"])
+    labels = evaluation_labels(meta, label_hist, fut, routes)
+    errors, facts = {}, {}
+    for name in BASELINES:
+        pred = physics(name, hist, fut.shape[1])
+        errors[name] = [displacement_errors(pred, fut)]
+        save_predictions(ROOT / "preds", f"{name.replace(' + ', '_').replace(' ', '_').lower()}"
+                         f"{'_raw' if raw else ''}", split, meta["window_id"].to_numpy(), pred)
+        facts[name] = {"parameters": 0, "seeds": 1}
+    for name in experiments:
+        preds, facts[name] = experiment_predictions(name, meta, hist, fut, raw)
+        errors[name] = [displacement_errors(p, fut) for p in preds]
+        if name == chosen:
+            save_predictions(ROOT / "preds", f"{name}_seed0{'_raw' if raw else ''}", split,
+                             meta["window_id"].to_numpy(), preds[0])
+
+    blocks = time_block_clusters(meta)
+    tracks = meta["track_uid"].to_numpy()
+    subsets = {"moving motor vehicles": moving}
+    if suspicious[moving].any():
+        subsets["moving motor vehicles, record not shifted"] = moving & ~suspicious
+    if seen_in_training[moving].any():
+        subsets["moving motor vehicles, road users not in training"] = moving & ~seen_in_training
+    rows, paired = [], []
+    for subset, mask in subsets.items():
+        ref = window_ade(errors[REFERENCE][0][mask])
+        for name, errs in errors.items():
+            per_seed = [metrics(e[mask]) for e in errs]
+            row = {"split": split, "subset": subset, "method": name, **facts[name]}
+            for col in per_seed[0]:
+                v = np.array([m[col] for m in per_seed], float)
+                row[col] = v.mean()
+                if col == "ADE_3s_m" and len(v) > 1:
+                    row["seed_spread_m"] = v.std(ddof=1)
+            values = np.mean([window_ade(e[mask]) for e in errs], axis=0)
+            for unit, clusters in [("block", blocks[mask]), ("road_user", tracks[mask])]:
+                ci = cluster_bootstrap(values, clusters)
+                row[f"ci_low_{unit}"], row[f"ci_high_{unit}"], row[f"clusters_{unit}"] = ci["low"], ci["high"], ci["clusters"]
+            rows.append(row)
+            if name != REFERENCE:
+                for unit, clusters in [("block", blocks[mask]), ("road_user", tracks[mask])]:
+                    d = paired_difference(values, ref, clusters)
+                    paired.append({"split": split, "subset": subset, "method": name, "unit": unit, **d})
+
+    sub = []
+    for by, mask in [("situation", (labels["group"] == "motor vehicle").to_numpy()), ("manoeuvre", moving),
+                     ("group", (labels["situation"] == "moving").to_numpy()), ("intersection", moving)]:
+        for name, errs in errors.items():
+            t = pd.concat([subgroup_metrics(e, labels, by, mask) for e in errs]).groupby(by, as_index=False).mean(numeric_only=True)
+            sub.append(t.rename(columns={by: "subgroup"}).assign(split=split, by=by, method=name))
+    return {"rows": rows, "paired": paired, "subgroups": sub}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--experiments", nargs="+", required=True)
+    parser.add_argument("--chosen", help="the model chosen on validation (its predictions are saved)")
+    parser.add_argument("--history", choices=["smoothed", "raw"], default="smoothed")
+    parser.add_argument("--confirm-test", action="store_true", help="also measure test A and test B (once!)")
+    args = parser.parse_args()
+    set_threads()
+    raw = args.history == "raw"
+    out_dir = ROOT / "results" / ("final_raw" if raw else "final")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meta, hist, fut = load_windows(PROCESSED / ("windows_raw" if raw else "windows"))
+    half = validation_half(meta, VALIDATION_BLOCK_S)
+    label_hist = load_windows(PROCESSED / "windows")[1] if raw else hist
+    if raw:
+        bcfg = yaml.safe_load(open(ROOT / "configs" / "baselines.yaml"))
+        stop = (half == "stop") & moving_motor_vehicles(meta, speed(label_hist, bcfg["moving_speed_lag_steps"]),
+                                                         bcfg["moving_min_speed_mps"])
+        BASELINES.update(choose_physics(hist, fut, stop))      # chosen on the stop half, reported on the others
+    splits = {"val (report half)": half == "report"}
+    if args.confirm_test:
+        splits.update({"test A": (meta["split"] == "test").to_numpy(), "test B": (meta["split"] == "test_b").to_numpy()})
+    data_dir = Path(os.environ.get("FLUID_DIR", ROOT / "data" / "FLUID"))
+    routes = load_routes(find_files(data_dir, "*_Route.csv"))
+    sig = np.load(PROCESSED / "signal_features.npz")
+    suspicious = pd.Series(sig["suspicious"], index=sig["window_id"]).reindex(meta["window_id"]).to_numpy(bool)
+    seen = meta["track_uid"].isin(meta.loc[meta["split"] == "train", "track_uid"]).to_numpy()
+    rows, paired, sub = [], [], []
+    for split, mask in splits.items():
+        print(f"{split}: {mask.sum():,} windows", flush=True)
+        idx = np.flatnonzero(mask)
+        r = evaluate_split(split.split(" ")[0] if split.startswith("val") else split.replace(" ", "_"),
+                           meta.iloc[idx].reset_index(drop=True), hist[idx], fut[idx], args.experiments, raw, routes,
+                           args.chosen, suspicious[idx], seen[idx], label_hist[idx])
+        rows += r["rows"]
+        paired += r["paired"]
+        sub += r["subgroups"]
+    summary = pd.DataFrame(rows)
+    summary.to_csv(out_dir / "summary.csv", index=False, float_format="%.4f")
+    pd.DataFrame(paired).to_csv(out_dir / "paired_vs_ca_stop.csv", index=False, float_format="%.4f")
+    pd.concat(sub).to_csv(out_dir / "subgroups.csv", index=False, float_format="%.4f")
+    (out_dir / "settings.json").write_text(json.dumps({"experiments": args.experiments, "chosen": args.chosen,
+                                                       "physics": BASELINES,
+                                                       "history": args.history, "tests": args.confirm_test,
+                                                       "date": time.strftime("%Y-%m-%d %H:%M")}, indent=1))
+    main_rows = summary[summary["subset"] == "moving motor vehicles"]
+    print(main_rows.pivot(index="method", columns="split", values="ADE_3s_m").round(3).to_string())
+    print("->", out_dir.relative_to(ROOT).as_posix())
+
+
+if __name__ == "__main__":
+    main()

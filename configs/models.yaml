@@ -48,8 +48,15 @@ experiments:
   mlp_batch2048:    {model: {hidden: [512, 512]}, training: {batch_size: 2048, lr_schedule: plateau, patience: 12}}
   mlp_batch128:     {model: {hidden: [512, 512]}, training: {batch_size: 128, lr_schedule: plateau, patience: 12}}
 
-  # step 6: architectures that read the history step by step (same recipe)
-  gru:          {model: {model: gru, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12}}
-  lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12}}
-  cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, patience: 12}}
-  transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, patience: 12}}
+  # step 6: architectures that read the history step by step (same recipe; at most 60 epochs, about 20-30 s each on CPU)
+  gru:          {model: {model: gru, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
+  lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
+  cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
+  transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
+
+  # steps 7 to 9: context and several futures (MLP family, recipe: plateau + patience 12)
+  mlp_signal:             {model: {context: [signal]}, training: {lr_schedule: plateau, patience: 12}}
+  mlp_neighbours:         {model: {context: [neighbours]}, training: {lr_schedule: plateau, patience: 12}}
+  mlp_signal_neighbours:  {model: {context: [signal, neighbours]}, training: {lr_schedule: plateau, patience: 12}}
+  flat_attn_signal_neighbours:   # MLP-like encoder, but attention over the neighbours instead of a flat list
+    {model: {model: flat, size: 128, layers: 1, context: [signal, neighbours]}, training: {lr_schedule: plateau, patience: 12}}
