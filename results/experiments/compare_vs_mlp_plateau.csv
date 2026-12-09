@@ -1,0 +1,4 @@
+experiment,reference,subset,ADE_3s_m,sd_m,reference_ADE_3s_m,reference_sd_m,diff_m,two_max_sd_m,diff_low_block,diff_high_block,blocks_better,verdict
+mlp_signal,mlp_plateau,report,0.7709,0.0033,0.7870,0.0007,-0.0161,0.0067,-0.0279,-0.0011,20/26,better
+mlp_neighbours,mlp_plateau,report,0.7578,0.0058,0.7870,0.0007,-0.0292,0.0116,-0.0389,-0.0186,20/26,better
+mlp_signal_neighbours,mlp_plateau,report,0.7584,0.0055,0.7870,0.0007,-0.0286,0.0110,-0.0418,-0.0121,20/26,better

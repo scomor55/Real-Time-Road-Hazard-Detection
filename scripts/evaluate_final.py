@@ -13,7 +13,8 @@ For every method and split: metrics (mean over seeds and their spread),
 users), the paired difference against CA + stop, errors by subgroup, and the
 speed of the models. Predictions of the chosen model (seed 0) and of the
 baselines are saved in the shared format (``preds/``) for the conflict warnings.
-Writes ``results/final[_raw]/``.
+Writes ``results/final[_raw]/`` with ``--confirm-test`` (refuses if the tests were already measured there),
+otherwise ``results/final_val[_raw]/``.
 """
 
 import argparse
@@ -56,7 +57,7 @@ def choose_physics(hist: np.ndarray, fut: np.ndarray, mask: np.ndarray) -> dict:
     chosen["CV"] = dict(velocity_lag=min(cv, key=cv.get))
     ca = {(v, a): metrics(displacement_errors(constant_acceleration(hist[mask], fut.shape[1], velocity_lag=v,
                                                                      acceleration_lag=a, stop=True), fut[mask]))["ADE_3s_m"]
-          for v in (3, 5, 10) for a in (10, 15, 19)}
+          for v in (3, 5, 10) for a in (10, 15, 19) if v + a <= hist.shape[1] - 1}   # both velocities inside 2 s
     v, a = min(ca, key=ca.get)
     chosen["CA + stop"] = dict(velocity_lag=v, acceleration_lag=a, stop=True)
     print("physics settings chosen on validation:", chosen, flush=True)
@@ -70,12 +71,30 @@ def physics(name: str, hist: np.ndarray, fut_steps: int) -> np.ndarray:
     return constant_velocity(hist, fut_steps, **kw)
 
 
+_RAW_HIST: dict = {}
+
+
+def raw_history(window_ids: np.ndarray) -> np.ndarray:
+    """History from raw positions for the given windows (windows_raw.npz, loaded once)."""
+    if not _RAW_HIST:
+        arrays = np.load(PROCESSED / "windows_raw.npz")
+        _RAW_HIST["index"] = pd.Series(np.arange(len(arrays["window_id"])), index=arrays["window_id"])
+        _RAW_HIST["hist"] = arrays["hist"]
+    return _RAW_HIST["hist"][_RAW_HIST["index"].loc[window_ids].to_numpy()]
+
+
 def experiment_predictions(name: str, meta, hist, fut, raw: bool) -> tuple[list[np.ndarray], dict]:
-    """Predictions (intersection coordinates) of every seed of an experiment, and facts about the model."""
+    """Predictions (intersection coordinates) of every seed of an experiment, and facts about the model.
+
+    A model trained on raw history (setting ``history: raw``) always gets raw history and raw neighbours;
+    the others get the history of the run (``--history``).
+    """
     paths = sorted((CHECKPOINTS / name).glob("seed*.pt"))
     if not paths:
         raise FileNotFoundError(f"no checkpoints for {name} in {CHECKPOINTS / name}")
     settings = torch.load(paths[0], map_location="cpu", weights_only=False)["settings"]
+    if settings.get("history", "smoothed") == "raw" and not raw:
+        hist, raw = raw_history(meta["window_id"].to_numpy()), True
     context = {}
     for c in settings.get("context", []):
         path = PROCESSED / CONTEXT_FILES[c]
@@ -192,7 +211,15 @@ def main() -> None:
     args = parser.parse_args()
     set_threads()
     raw = args.history == "raw"
-    out_dir = ROOT / "results" / ("final_raw" if raw else "final")
+    # validation-only runs never touch results/final*: the record of the single test opening stays as it was
+    out_dir = ROOT / "results" / (("final" if args.confirm_test else "final_val") + ("_raw" if raw else ""))
+    if args.confirm_test:
+        if not args.chosen:
+            parser.error("--confirm-test needs --chosen: the model is chosen on validation before the test is opened")
+        done = out_dir / "settings.json"
+        if done.exists() and json.loads(done.read_text()).get("tests"):
+            raise SystemExit(f"{done.relative_to(ROOT).as_posix()} says the tests were already measured "
+                             f"({json.loads(done.read_text()).get('date')}); refusing to measure them again")
     out_dir.mkdir(parents=True, exist_ok=True)
     meta, hist, fut = load_windows(PROCESSED / ("windows_raw" if raw else "windows"))
     half = validation_half(meta, VALIDATION_BLOCK_S)
