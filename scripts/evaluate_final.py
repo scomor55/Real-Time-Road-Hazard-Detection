@@ -171,6 +171,18 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
     return {"rows": rows, "paired": paired, "subgroups": sub}
 
 
+def export_model(name: str) -> Path:
+    """Copy the chosen model's checkpoints (all seeds) and settings to results/final_models/<name>/ (kept in git)."""
+    import shutil
+    out = ROOT / "results" / "final_models" / name
+    out.mkdir(parents=True, exist_ok=True)
+    for path in sorted((CHECKPOINTS / name).glob("seed*.pt")):
+        shutil.copy2(path, out / path.name)
+    settings = torch.load(out / "seed0.pt", map_location="cpu", weights_only=False)["settings"]
+    (out / "settings.json").write_text(json.dumps(settings, indent=1))
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--experiments", nargs="+", required=True)
@@ -216,6 +228,8 @@ def main() -> None:
                                                        "physics": BASELINES,
                                                        "history": args.history, "tests": args.confirm_test,
                                                        "date": time.strftime("%Y-%m-%d %H:%M")}, indent=1))
+    if args.chosen and args.confirm_test and not raw:
+        export_model(args.chosen)
     main_rows = summary[summary["subset"] == "moving motor vehicles"]
     print(main_rows.pivot(index="method", columns="split", values="ADE_3s_m").round(3).to_string())
     print("->", out_dir.relative_to(ROOT).as_posix())

@@ -35,28 +35,35 @@ experiments:
   mlp_global: {model: {frame: global}}
 
   # 9 December, step 5: training recipe and size of the MLP
+  # (result: plateau schedule gives 0.787 m with patience 6 and with 12; the simpler / faster patience 6
+  #  is used for everything after it)
   mlp_plateau:      {training: {lr_schedule: plateau}}
   mlp_plateau_p12:  {training: {lr_schedule: plateau, patience: 12}}
   mlp_p12:          {training: {patience: 12}}
-  mlp_wide:         {model: {hidden: [512, 512]}, training: {lr_schedule: plateau, patience: 12}}
-  mlp_deep:         {model: {hidden: [256, 256, 256]}, training: {lr_schedule: plateau, patience: 12}}
-  mlp_small:        {model: {hidden: [128, 128]}, training: {lr_schedule: plateau, patience: 12}}
-  mlp_wide_deep:    {model: {hidden: [512, 512, 512]}, training: {lr_schedule: plateau, patience: 12}}
-  mlp_dropout:      {model: {hidden: [512, 512], dropout: 0.1}, training: {lr_schedule: plateau, patience: 12}}
-  mlp_lr3e-4:       {model: {hidden: [512, 512]}, training: {learning_rate: 0.0003, lr_schedule: plateau, patience: 12}}
-  mlp_lr3e-3:       {model: {hidden: [512, 512]}, training: {learning_rate: 0.003, lr_schedule: plateau, patience: 12}}
-  mlp_batch2048:    {model: {hidden: [512, 512]}, training: {batch_size: 2048, lr_schedule: plateau, patience: 12}}
-  mlp_batch128:     {model: {hidden: [512, 512]}, training: {batch_size: 128, lr_schedule: plateau, patience: 12}}
-
   # step 6: architectures that read the history step by step (same recipe; at most 60 epochs, about 20-30 s each on CPU)
-  gru:          {model: {model: gru, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
-  lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
-  cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
-  transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, patience: 12, max_epochs: 60}}
+  gru:          {model: {model: gru, size: 128, layers: 1}, training: {lr_schedule: plateau, max_epochs: 60}}
+  lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, max_epochs: 60}}
+  cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
+  transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
 
-  # steps 7 to 9: context and several futures (MLP family, recipe: plateau + patience 12)
-  mlp_signal:             {model: {context: [signal]}, training: {lr_schedule: plateau, patience: 12}}
-  mlp_neighbours:         {model: {context: [neighbours]}, training: {lr_schedule: plateau, patience: 12}}
-  mlp_signal_neighbours:  {model: {context: [signal, neighbours]}, training: {lr_schedule: plateau, patience: 12}}
+  # steps 7 to 9: context and several futures (MLP family, recipe: plateau, patience 6; reference mlp_plateau)
+  mlp_signal:             {model: {context: [signal]}, training: {lr_schedule: plateau}}
+  mlp_neighbours:         {model: {context: [neighbours]}, training: {lr_schedule: plateau}}
+  mlp_signal_neighbours:  {model: {context: [signal, neighbours]}, training: {lr_schedule: plateau}}
   flat_attn_signal_neighbours:   # MLP-like encoder, but attention over the neighbours instead of a flat list
-    {model: {model: flat, size: 128, layers: 1, context: [signal, neighbours]}, training: {lr_schedule: plateau, patience: 12}}
+    {model: {model: flat, size: 128, layers: 1, context: [signal, neighbours]}, training: {lr_schedule: plateau}}
+
+  # step 5 continued: size and regularisation, tuned around the leading candidate (MLP + neighbours),
+  # one change at a time against mlp_neighbours (2 x 256, lr 0.001, batch 512, no dropout)
+  mlp_nb_wide:       {model: {context: [neighbours], hidden: [512, 512]}, training: {lr_schedule: plateau}}
+  mlp_nb_small:      {model: {context: [neighbours], hidden: [128, 128]}, training: {lr_schedule: plateau}}
+  mlp_nb_deep:       {model: {context: [neighbours], hidden: [256, 256, 256]}, training: {lr_schedule: plateau}}
+  mlp_nb_dropout:    {model: {context: [neighbours], dropout: 0.1}, training: {lr_schedule: plateau}}
+  mlp_nb_lr3e-4:     {model: {context: [neighbours]}, training: {learning_rate: 0.0003, lr_schedule: plateau}}
+  mlp_nb_lr3e-3:     {model: {context: [neighbours]}, training: {learning_rate: 0.003, lr_schedule: plateau}}
+  mlp_nb_batch2048:  {model: {context: [neighbours]}, training: {batch_size: 2048, lr_schedule: plateau}}
+  flat_attn_neighbours:   # attention over the neighbours instead of the flat list (same inputs as mlp_neighbours)
+    {model: {model: flat, size: 128, layers: 1, context: [neighbours]}, training: {lr_schedule: plateau}}
+
+  # step 9: three possible futures (winner-takes-all), against mlp_neighbours
+  mlp_nb_k3:         {model: {context: [neighbours], modes: 3}, training: {lr_schedule: plateau}}
