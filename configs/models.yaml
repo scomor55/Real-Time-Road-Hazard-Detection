@@ -1,16 +1,55 @@
 # Learned models. Every choice is made on validation (ADE up to 3 s, moving motor vehicles);
 # the test sets are measured once, after the final model is chosen.
 
-training:
+training:                  # defaults for every experiment
   learning_rate: 0.001     # Adam
   batch_size: 512
   max_epochs: 100
   patience: 6              # early stopping: stop after 6 epochs without a better validation ADE
+  lr_schedule: none        # none | plateau (halve the learning rate after lr_patience epochs without improvement)
+  lr_patience: 2
   seeds: [0, 1, 2]         # every model is trained 3 times; the spread shows how much is chance
   train_on: all            # all road users of the train split; the type is an input
 
-mlp:
-  hidden: [256, 256]       # two hidden layers of 256 neurons, ReLU
+mlp:                       # default model settings
+  model: mlp               # mlp | gru | lstm | cnn | transformer | flat (see src/models/)
+  hidden: [256, 256]       # layers of the head (for the MLP: the whole network), ReLU
+  dropout: 0.0
   frame: agent             # agent | relative | global (see src/models/frames.py)
   heading_lag_steps: 10    # direction of motion from the displacement over the last 1 s
   min_heading_displacement_m: 0.5   # below this the whole 2 s history is used; still below: direction unknown
+  context: []              # [signal] and / or [neighbours] (data/processed/*_features.npz)
+  modes: 1                 # number of alternative futures (winner-takes-all when > 1)
+
+neighbours:                # for scripts/make_neighbour_features.py
+  k: 8                     # nearest road users kept per window
+  radius_m: 50.0
+  velocity_lag_steps: 5    # neighbour velocity from the displacement over the last 0.5 s
+
+# Named experiments: changes against the defaults above. One idea per experiment where possible.
+# python -m scripts.train_model --experiment <name>
+experiments:
+  # 6 December: coordinate frames
+  mlp_agent: {}
+  mlp_relative: {model: {frame: relative}}
+  mlp_global: {model: {frame: global}}
+
+  # 9 December, step 5: training recipe and size of the MLP
+  mlp_plateau:      {training: {lr_schedule: plateau}}
+  mlp_plateau_p12:  {training: {lr_schedule: plateau, patience: 12}}
+  mlp_p12:          {training: {patience: 12}}
+  mlp_wide:         {model: {hidden: [512, 512]}, training: {lr_schedule: plateau, patience: 12}}
+  mlp_deep:         {model: {hidden: [256, 256, 256]}, training: {lr_schedule: plateau, patience: 12}}
+  mlp_small:        {model: {hidden: [128, 128]}, training: {lr_schedule: plateau, patience: 12}}
+  mlp_wide_deep:    {model: {hidden: [512, 512, 512]}, training: {lr_schedule: plateau, patience: 12}}
+  mlp_dropout:      {model: {hidden: [512, 512], dropout: 0.1}, training: {lr_schedule: plateau, patience: 12}}
+  mlp_lr3e-4:       {model: {hidden: [512, 512]}, training: {learning_rate: 0.0003, lr_schedule: plateau, patience: 12}}
+  mlp_lr3e-3:       {model: {hidden: [512, 512]}, training: {learning_rate: 0.003, lr_schedule: plateau, patience: 12}}
+  mlp_batch2048:    {model: {hidden: [512, 512]}, training: {batch_size: 2048, lr_schedule: plateau, patience: 12}}
+  mlp_batch128:     {model: {hidden: [512, 512]}, training: {batch_size: 128, lr_schedule: plateau, patience: 12}}
+
+  # step 6: architectures that read the history step by step (same recipe)
+  gru:          {model: {model: gru, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12}}
+  lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, patience: 12}}
+  cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, patience: 12}}
+  transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, patience: 12}}
