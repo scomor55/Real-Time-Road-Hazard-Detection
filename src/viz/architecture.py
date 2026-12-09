@@ -11,7 +11,7 @@ ENCODER_NAMES = {
     "mlp": "no separate encoder:\nthe points go straight into\nthe fully connected layers",
     "gru": "GRU over 21 steps\n(state after the last step)",
     "lstm": "LSTM over 21 steps\n(state after the last step)",
-    "cnn": "causal 1D convolutions\n(dilation 1, 2, 4, 8; last step)",
+    "cnn": "causal 1D convolutions\n(dilation {dilations}; last step)",
     "transformer": "Transformer encoder\n(self-attention between steps)",
     "flat": "fully connected layer\nover the flattened history",
 }
@@ -51,7 +51,7 @@ def draw_architecture(settings: dict, title: str | None = None):
     _box(ax, 0.1, rows["history"] - 0.5, 2.9, 1.0, hist_text, SERIES[0])
     _box(ax, 0.1, rows["type"] - 0.35, 2.9, 0.7, "road-user type\n(one-hot, 8 classes)", SERIES[0])
     if "signal" in rows:
-        _box(ax, 0.1, rows["signal"] - 0.35, 2.9, 0.7, "signal state now: straight, left\n(colour, how long it lasts)",
+        _box(ax, 0.1, rows["signal"] - 0.35, 2.9, 0.7, "signal state now: straight, left\n(colour, time since it changed)",
              SERIES[2])
     if "neighbours" in rows:
         _box(ax, 0.1, rows["neighbours"] - 0.35, 2.9, 0.7, "8 nearest road users within 50 m\n(position, velocity, group)",
@@ -59,7 +59,8 @@ def draw_architecture(settings: dict, title: str | None = None):
 
     jx, jw = 7.0, 1.0
     _box(ax, jx, lo, jw, 4.05 - lo, "joined\nvector", INK_2)
-    _box(ax, 3.6, rows["history"] - 0.55, 2.9, 1.1, ENCODER_NAMES[model], BLUE, bold=True)
+    dilations = ", ".join(str(2 ** k) for k in range(int(settings.get("layers", 4))))
+    _box(ax, 3.6, rows["history"] - 0.55, 2.9, 1.1, ENCODER_NAMES[model].format(dilations=dilations), BLUE, bold=True)
     _arrow(ax, (3.0, rows["history"]), (3.6, rows["history"]))
     _arrow(ax, (6.5, rows["history"]), (jx, rows["history"]))
     _arrow(ax, (3.0, rows["type"]), (jx, rows["type"]))

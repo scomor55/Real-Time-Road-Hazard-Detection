@@ -130,13 +130,18 @@ def run(frame: str | None = None, seeds=None, device: str | None = None, train_o
     threads = set_threads()
     pause_s = float(os.environ.get("TRAIN_PAUSE_S", 20))
 
-    meta, hist, fut = load_train_val(ROOT / "data" / "processed" / "windows")
-    context = context_arrays(mcfg, meta["window_id"].to_numpy())
+    raw = mcfg.get("history", "smoothed") == "raw"
+    meta, hist, fut = load_train_val(PROCESSED / ("windows_raw" if raw else "windows"))
+    context = context_arrays(mcfg, meta["window_id"].to_numpy(), "_raw" if raw else "")
     data = inputs_for(meta, hist, fut, mcfg, context)
     del context
+    # labels (moving or not) always from the smoothed history: raw and smoothed runs select the same windows
+    label_hist = load_train_val(PROCESSED / "windows")[1] if raw else hist
     is_train = (meta["split"] == "train").to_numpy()
     is_val = (meta["split"] == "val").to_numpy()
-    moving = moving_motor_vehicles(meta, speed(hist, bcfg["moving_speed_lag_steps"]), bcfg["moving_min_speed_mps"])
+    moving = moving_motor_vehicles(meta, speed(label_hist, bcfg["moving_speed_lag_steps"]),
+                                   bcfg["moving_min_speed_mps"])
+    del label_hist
     name = experiment
     if train_on:
         used = meta["intersection"].isin(train_on).to_numpy()

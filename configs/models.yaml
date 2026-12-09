@@ -20,6 +20,7 @@ mlp:                       # default model settings
   min_heading_displacement_m: 0.5   # below this the whole 2 s history is used; still below: direction unknown
   context: []              # [signal] and / or [neighbours] (data/processed/*_features.npz)
   modes: 1                 # number of alternative futures (winner-takes-all when > 1)
+  history: smoothed        # smoothed | raw (history from raw positions, windows_raw.npz; the future stays smoothed)
 
 neighbours:                # for scripts/make_neighbour_features.py
   k: 8                     # nearest road users kept per window
@@ -45,6 +46,9 @@ experiments:
   lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, max_epochs: 60}}
   cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
   transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
+  # control (critic #2): the input of the sequence models (21 x 4: position and displacement per step) with no
+  # sequence encoder, one fully connected layer instead. Separates the effect of the input from that of the encoder.
+  flat:         {model: {model: flat, size: 128, layers: 1}, training: {lr_schedule: plateau}}
 
   # steps 7 to 9: context and several futures (MLP family, recipe: plateau, patience 6; reference mlp_plateau)
   mlp_signal:             {model: {context: [signal]}, training: {lr_schedule: plateau}}

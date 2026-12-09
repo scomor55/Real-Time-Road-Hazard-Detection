@@ -2,7 +2,7 @@
 
 Every model gets one flat input vector per window, laid out as
 
-    [history | road-user type (8) | signal state (11, optional) | neighbours (K x 8, optional)]
+    [history | road-user type (8) | signal state (13, optional) | neighbours (K x 8, optional)]
 
 * MLP: the history points without "now" (in ``relative`` / ``agent`` it is always (0, 0)), 20 x 2;
 * sequence models: per history step the position and the displacement from the
