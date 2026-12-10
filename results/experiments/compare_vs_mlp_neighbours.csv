@@ -2,3 +2,4 @@ experiment,reference,subset,ADE_3s_m,sd_m,reference_ADE_3s_m,reference_sd_m,diff
 mlp_signal_neighbours,mlp_neighbours,report,0.7584,0.0055,0.7578,0.0058,0.0006,0.0116,-0.0102,0.0147,16/26,not recognised
 gru,mlp_neighbours,report,0.7610,0.0011,0.7578,0.0058,0.0032,0.0116,-0.0087,0.0134,13/26,not recognised
 gru_neighbours,mlp_neighbours,report,0.6100,0.0019,0.7578,0.0058,-0.1478,0.0116,-0.1591,-0.1353,26/26,better
+flat_attn_neighbours,mlp_neighbours,report,0.6176,0.0014,0.7578,0.0058,-0.1403,0.0116,-0.1523,-0.1270,26/26,better

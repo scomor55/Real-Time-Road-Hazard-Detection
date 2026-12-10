@@ -1,0 +1,5 @@
+experiment,reference,subset,ADE_3s_m,sd_m,reference_ADE_3s_m,reference_sd_m,diff_m,two_max_sd_m,diff_low_block,diff_high_block,blocks_better,verdict
+gru,flat,report,0.7610,0.0011,0.7751,0.0005,-0.0141,0.0021,-0.0175,-0.0115,24/26,better
+lstm,flat,report,0.7605,0.0017,0.7751,0.0005,-0.0145,0.0034,-0.0181,-0.0118,23/26,better
+cnn,flat,report,0.7671,0.0004,0.7751,0.0005,-0.0080,0.0011,-0.0108,-0.0055,23/26,better
+flat_attn_neighbours,flat,report,0.6176,0.0014,0.7751,0.0005,-0.1575,0.0028,-0.1725,-0.1419,24/26,better
