@@ -75,12 +75,16 @@ def neighbour_features(windows: pd.DataFrame, traj: pd.DataFrame, k: int = 8, ra
     wuid = windows["track_uid"].to_numpy()
     for key_value, rows in pd.Series(np.arange(len(windows))).groupby(wkey):
         g = np.searchsorted(uniq, key_value)
+        if g >= len(uniq) or uniq[g] != key_value:           # a missing frame must not fall back to the next key
+            raise KeyError(f"frame {key_value} of a window is not in the trajectories")
         members = order[start[g]:end[g]]                     # rows of traj present at this frame
         if len(members) < 2:
             continue
         p, v, grp, uids = pos[members], vel[members], group[members], uids_sorted[start[g]:end[g]]
         rows = rows.to_numpy()
         me = pd.Index(uids).get_indexer(wuid[rows])
+        if (me < 0).any():                                    # the road user itself must be present at "now"
+            raise KeyError(f"road user of a window is missing in frame {key_value}")
         d = np.linalg.norm(p[me][:, None, :] - p[None, :, :], axis=-1)   # (windows here, members)
         d[np.arange(len(rows)), me] = np.inf                            # not our own road user
         d[d > radius_m] = np.inf
