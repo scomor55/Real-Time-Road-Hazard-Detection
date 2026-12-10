@@ -71,3 +71,13 @@ experiments:
 
   # step 9: three possible futures (winner-takes-all), against mlp_neighbours
   mlp_nb_k3:         {model: {context: [neighbours], modes: 3}, training: {lr_schedule: plateau}}
+
+  # steps 7 to 9 on the leading sequence model (GRU, step 6), same recipe; the neighbours go through attention
+  # (query = the road user's GRU state, keys / values = the 8 neighbours, plus a learned "nobody" token)
+  gru_neighbours:         {model: {model: gru, size: 128, layers: 1, context: [neighbours]}, training: {lr_schedule: plateau, max_epochs: 60}}
+  gru_signal_neighbours:  {model: {model: gru, size: 128, layers: 1, context: [signal, neighbours]}, training: {lr_schedule: plateau, max_epochs: 60}}
+  # tuning around gru_neighbours (one change each, the same kinds of change as for mlp_neighbours)
+  gru_nb_lr3e-4:          {model: {model: gru, size: 128, layers: 1, context: [neighbours]}, training: {learning_rate: 0.0003, lr_schedule: plateau, max_epochs: 60}}
+  gru_nb_dropout:         {model: {model: gru, size: 128, layers: 1, context: [neighbours], dropout: 0.1}, training: {lr_schedule: plateau, max_epochs: 60}}
+  gru_nb_wide:            {model: {model: gru, size: 256, layers: 1, context: [neighbours]}, training: {lr_schedule: plateau, max_epochs: 60}}
+  gru_nb_k3:              {model: {model: gru, size: 128, layers: 1, context: [neighbours], modes: 3}, training: {lr_schedule: plateau, max_epochs: 60}}
