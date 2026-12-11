@@ -6,8 +6,11 @@ fut_steps: 50             # 5 s of future to predict
 stride: 5                 # a new window every 0.5 s
 min_track_displacement_m: 5.0   # parked road users are dropped (pedestrians are always kept)
 
-test_recording: "20250529_video-2"   # whole recording, used only for the final test
-val_share: 0.2                       # last 20 % of every other recording is validation
+# Recordings are named "<intersection>/<recording>" (TI, FI, FIDRT), because the same
+# recording name appears at more than one intersection.
+test_recording: "TI/20250529_video-2"   # test A: whole recording of a known intersection, used only for the final test
+test_b_intersections: ["FIDRT"]          # test B: an intersection the models never see in training
+val_share: 0.2                       # last 20 % of every other recording (TI and FI) is validation
 # A window belongs to train only if it ends (with its 5 s future) before the
 # train/validation boundary, and to validation only if it starts (with its 2 s
 # history) after it. Windows across the boundary are dropped ("gap").
