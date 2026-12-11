@@ -75,6 +75,18 @@ About half of all conflicts cannot be warned with this camera, because one road 
 
 ![Warning trade-off](results/warnings/01_warning_curve.png)
 
+## Choosing a model
+
+The rules were written down before the experiments they apply to (the night of 9 December; the working notes with times are in the project diary).
+
+1. **Main metric:** ADE up to 3 s on moving motor vehicles of validation (TI recordings 1 and 3, all FI recordings).
+2. **Two halves of validation.** Validation is cut into 60 s blocks of the moment "now" that alternate between a *stop* half (early stopping, learning-rate schedule) and a *report* half (the numbers used to compare models). Physics baselines are measured on the same report half.
+3. **Three seeds per model.** A difference between two models counts only if it is larger than twice the larger of their two seed spreads (standard deviation, ddof = 1) **and** the 95 % interval of the paired difference excludes 0 (bootstrap over 60 s blocks, errors averaged over the seeds of each window, the same resamples for both models). Otherwise the simpler model wins (fewer parameters, faster). `python -m scripts.compare_experiments --reference <a> --experiments <b> ...`
+4. **One change at a time.** Every experiment in `configs/models.yaml` changes one thing against a named reference. The sequence models also get a different input layout (21 × 4 with displacements); the control experiment `flat` has that input without a sequence encoder.
+5. **Unseen intersection.** A finalist trained on FI only and measured on all TI validation windows must not be worse than constant acceleration with stop on the same windows by more than twice its seed spread.
+6. **Tests once.** Test A (TI recording 2) and test B (FIDRT) are opened only after the choice is committed: `python -m scripts.evaluate_final --experiments ... --chosen <model> --confirm-test`. The script refuses to measure them again. Validation-only runs go to `results/final_val/`.
+7. **No future in the inputs.** Forbidden columns (computed from the whole track) are checked by code before training; the signal state and the neighbours are taken at "now". The published positions are smoothed with a centred filter (about 0.4 s of future at "now"), so the chosen model is also trained and measured on raw positions (`history: raw`).
+
 ## Repository structure
 
 ```
@@ -119,6 +131,17 @@ pip install -r requirements.txt
    Notebooks 02–05 use TI only; 06 uses all three intersections and saves the windows for the models (`data/processed/windows.npz`, also built by `python -m scripts.make_windows`).
    Notebook 07 trains the MLPs if their checkpoints are missing (`python -m scripts.train_model`, about 2 minutes per seed on a laptop CPU; 27 runs in total).
 3. Run the checks: `python -m pytest tests`
+4. Models (from the repository root; CPU threads with `TRAIN_THREADS`, default 6):
+   ```bash
+   python -m scripts.make_windows                 # data/processed/windows.npz (+ --raw: windows_raw.npz)
+   python -m scripts.make_signal_features         # signal state at "now" per window
+   python -m scripts.make_neighbour_features      # 8 nearest road users at "now" (+ --raw)
+   python -m scripts.run_experiments gru gru_neighbours ...     # any names from configs/models.yaml, 3 seeds each
+   python -m scripts.run_experiments gru_neighbours --train-on FI   # unseen-intersection check
+   python -m scripts.summarize_experiments        # results/experiments/summary.csv
+   python -m scripts.compare_experiments --reference gru --experiments gru_neighbours
+   python -m scripts.evaluate_final --experiments ... --chosen ... --confirm-test   # once
+   ```
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 

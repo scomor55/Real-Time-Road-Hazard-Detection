@@ -1,16 +1,83 @@
 # Learned models. Every choice is made on validation (ADE up to 3 s, moving motor vehicles);
 # the test sets are measured once, after the final model is chosen.
 
-training:
+training:                  # defaults for every experiment
   learning_rate: 0.001     # Adam
   batch_size: 512
   max_epochs: 100
   patience: 6              # early stopping: stop after 6 epochs without a better validation ADE
+  lr_schedule: none        # none | plateau (halve the learning rate after lr_patience epochs without improvement)
+  lr_patience: 2
   seeds: [0, 1, 2]         # every model is trained 3 times; the spread shows how much is chance
   train_on: all            # all road users of the train split; the type is an input
 
-mlp:
-  hidden: [256, 256]       # two hidden layers of 256 neurons, ReLU
+mlp:                       # default model settings
+  model: mlp               # mlp | gru | lstm | cnn | transformer | flat (see src/models/)
+  hidden: [256, 256]       # layers of the head (for the MLP: the whole network), ReLU
+  dropout: 0.0
   frame: agent             # agent | relative | global (see src/models/frames.py)
   heading_lag_steps: 10    # direction of motion from the displacement over the last 1 s
   min_heading_displacement_m: 0.5   # below this the whole 2 s history is used; still below: direction unknown
+  context: []              # [signal] and / or [neighbours] (data/processed/*_features.npz)
+  modes: 1                 # number of alternative futures (winner-takes-all when > 1)
+  history: smoothed        # smoothed | raw (history from raw positions, windows_raw.npz; the future stays smoothed)
+
+neighbours:                # for scripts/make_neighbour_features.py
+  k: 8                     # nearest road users kept per window
+  radius_m: 50.0
+  velocity_lag_steps: 5    # neighbour velocity from the displacement over the last 0.5 s
+
+# Named experiments: changes against the defaults above. One idea per experiment where possible.
+# python -m scripts.train_model --experiment <name>
+experiments:
+  # 6 December: coordinate frames
+  mlp_agent: {}
+  mlp_relative: {model: {frame: relative}}
+  mlp_global: {model: {frame: global}}
+
+  # 9 December, step 5: training recipe and size of the MLP
+  # (result: plateau schedule gives 0.787 m with patience 6 and with 12; the simpler / faster patience 6
+  #  is used for everything after it)
+  mlp_plateau:      {training: {lr_schedule: plateau}}
+  mlp_plateau_p12:  {training: {lr_schedule: plateau, patience: 12}}
+  mlp_p12:          {training: {patience: 12}}
+  # step 6: architectures that read the history step by step (same recipe; at most 60 epochs, about 20-30 s each on CPU)
+  gru:          {model: {model: gru, size: 128, layers: 1}, training: {lr_schedule: plateau, max_epochs: 60}}
+  lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, max_epochs: 60}}
+  cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
+  transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
+  # control (critic #2): the input of the sequence models (21 x 4: position and displacement per step) with no
+  # sequence encoder, one fully connected layer instead. Separates the effect of the input from that of the encoder.
+  flat:         {model: {model: flat, size: 128, layers: 1}, training: {lr_schedule: plateau}}
+
+  # steps 7 to 9: context and several futures (MLP family, recipe: plateau, patience 6; reference mlp_plateau)
+  mlp_signal:             {model: {context: [signal]}, training: {lr_schedule: plateau}}
+  mlp_neighbours:         {model: {context: [neighbours]}, training: {lr_schedule: plateau}}
+  mlp_signal_neighbours:  {model: {context: [signal, neighbours]}, training: {lr_schedule: plateau}}
+  flat_attn_signal_neighbours:   # MLP-like encoder, but attention over the neighbours instead of a flat list
+    {model: {model: flat, size: 128, layers: 1, context: [signal, neighbours]}, training: {lr_schedule: plateau}}
+
+  # step 5 continued: size and regularisation, tuned around the leading candidate (MLP + neighbours),
+  # one change at a time against mlp_neighbours (2 x 256, lr 0.001, batch 512, no dropout)
+  mlp_nb_wide:       {model: {context: [neighbours], hidden: [512, 512]}, training: {lr_schedule: plateau}}
+  mlp_nb_small:      {model: {context: [neighbours], hidden: [128, 128]}, training: {lr_schedule: plateau}}
+  mlp_nb_deep:       {model: {context: [neighbours], hidden: [256, 256, 256]}, training: {lr_schedule: plateau}}
+  mlp_nb_dropout:    {model: {context: [neighbours], dropout: 0.1}, training: {lr_schedule: plateau}}
+  mlp_nb_lr3e-4:     {model: {context: [neighbours]}, training: {learning_rate: 0.0003, lr_schedule: plateau}}
+  mlp_nb_lr3e-3:     {model: {context: [neighbours]}, training: {learning_rate: 0.003, lr_schedule: plateau}}
+  mlp_nb_batch2048:  {model: {context: [neighbours]}, training: {batch_size: 2048, lr_schedule: plateau}}
+  flat_attn_neighbours:   # attention over the neighbours instead of the flat list (same inputs as mlp_neighbours)
+    {model: {model: flat, size: 128, layers: 1, context: [neighbours]}, training: {lr_schedule: plateau}}
+
+  # step 9: three possible futures (winner-takes-all), against mlp_neighbours
+  mlp_nb_k3:         {model: {context: [neighbours], modes: 3}, training: {lr_schedule: plateau}}
+
+  # steps 7 to 9 on the leading sequence model (GRU, step 6), same recipe; the neighbours go through attention
+  # (query = the road user's GRU state, keys / values = the 8 neighbours, plus a learned "nobody" token)
+  gru_neighbours:         {model: {model: gru, size: 128, layers: 1, context: [neighbours]}, training: {lr_schedule: plateau, max_epochs: 60}}
+  gru_signal_neighbours:  {model: {model: gru, size: 128, layers: 1, context: [signal, neighbours]}, training: {lr_schedule: plateau, max_epochs: 60}}
+  # tuning around gru_neighbours (one change each, the same kinds of change as for mlp_neighbours)
+  gru_nb_lr3e-4:          {model: {model: gru, size: 128, layers: 1, context: [neighbours]}, training: {learning_rate: 0.0003, lr_schedule: plateau, max_epochs: 60}}
+  gru_nb_dropout:         {model: {model: gru, size: 128, layers: 1, context: [neighbours], dropout: 0.1}, training: {lr_schedule: plateau, max_epochs: 60}}
+  gru_nb_wide:            {model: {model: gru, size: 256, layers: 1, context: [neighbours]}, training: {lr_schedule: plateau, max_epochs: 60}}
+  gru_nb_k3:              {model: {model: gru, size: 128, layers: 1, context: [neighbours], modes: 3}, training: {lr_schedule: plateau, max_epochs: 60}}
