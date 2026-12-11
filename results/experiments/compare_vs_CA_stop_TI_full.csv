@@ -1,3 +1,4 @@
 experiment,reference,subset,ADE_3s_m,sd_m,reference_ADE_3s_m,reference_sd_m,diff_m,two_max_sd_m,diff_low_block,diff_high_block,blocks_better,verdict
 gru_neighbours_only-FI,CA + stop,TI_full,1.4371,0.1536,1.2241,0.0000,0.2130,0.3071,0.0424,0.4861,2/11,not recognised
 gru_only-FI,CA + stop,TI_full,1.3782,0.0503,1.2241,0.0000,0.1541,0.1006,0.0143,0.3300,3/11,worse
+mlp_neighbours_only-FI,CA + stop,TI_full,1.5427,0.0290,1.2241,0.0000,0.3186,0.0580,0.1945,0.5170,1/11,worse
