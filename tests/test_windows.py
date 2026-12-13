@@ -81,3 +81,9 @@ def test_metrics_on_known_errors():
     assert np.isclose(m["ADE_3s_m"], np.arange(1, 31).mean() / 10)
     assert m["miss_1s_%"] == 0 and m["miss_3s_%"] == 100
     assert np.allclose(displacement_errors(np.zeros((1, 2, 2)), np.ones((1, 2, 2))), np.sqrt(2))
+
+
+def test_validation_half_alternates_blocks():
+    from src.data.windows import validation_half
+    meta = pd.DataFrame({"t": [10.0, 59.9, 60.0, 130.0, 5.0], "split": ["val", "val", "val", "val", "train"]})
+    assert validation_half(meta, 60.0).tolist() == ["stop", "stop", "report", "stop", ""]

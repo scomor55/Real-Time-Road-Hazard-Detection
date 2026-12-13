@@ -7,6 +7,8 @@ data/processed/
 preds/
 checkpoints/
 *.pt
+# ...except the weights of the final chosen model (small; reviewers recompute the test with them)
+!results/final_models/**/*.pt
 
 # Python / Jupyter
 __pycache__/
