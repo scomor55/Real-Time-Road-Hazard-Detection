@@ -52,6 +52,7 @@ def subgroup_metrics(errors: np.ndarray, labels: pd.DataFrame, by, mask: np.ndar
     """Metrics per subgroup (rows with fewer than ``min_windows`` windows are left out)."""
     by = [by] if isinstance(by, str) else list(by)
     keep = np.ones(len(errors), bool) if mask is None else mask
+    labels = labels.reset_index(drop=True)          # group indices must be row positions of ``errors``
     rows = []
     for key, idx in labels[keep].groupby(by[0] if len(by) == 1 else by).groups.items():
         if len(idx) < min_windows:

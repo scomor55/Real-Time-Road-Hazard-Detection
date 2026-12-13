@@ -57,3 +57,15 @@ def paired_difference(values_a: np.ndarray, values_b: np.ndarray, clusters, n_bo
             "relative": (ta - tb) / tb, "relative_low": float(np.quantile(rel, q)),
             "relative_high": float(np.quantile(rel, 1 - q)), "share_a_not_better": float((diff >= 0).mean()),
             "clusters": int(pd.Series(clusters).nunique()), "windows": int(n)}
+
+
+def time_block_clusters(meta, block_s: float = 60.0) -> np.ndarray:
+    """Cluster label per window: recording + block of ``block_s`` seconds of the moment "now".
+
+    A coarser unit than the road user: road users in the same minute share the
+    signal cycle and the traffic, and id switches split one vehicle into several
+    tracks, so their errors are not independent either. Gives wider, more
+    cautious intervals.
+    """
+    block = np.floor(meta["t"].to_numpy(float) / block_s).astype(int)
+    return (meta["recording"].astype(str) + "#" + pd.Series(block, index=meta.index).astype(str)).to_numpy()

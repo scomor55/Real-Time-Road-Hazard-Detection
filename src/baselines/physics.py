@@ -22,6 +22,9 @@ def velocity(hist: np.ndarray, lag: int, end: int = 0, fps: int = 10) -> np.ndar
     ``end = k`` the velocity ``k`` steps ago.
     """
     last = hist.shape[1] - 1 - end
+    if lag < 1 or last - lag < 0:
+        raise ValueError(f"velocity over {lag} steps ending {end} steps ago needs {lag + end + 1} points, "
+                         f"history has {hist.shape[1]}")
     return (hist[:, last] - hist[:, last - lag]) / (lag / fps)
 
 

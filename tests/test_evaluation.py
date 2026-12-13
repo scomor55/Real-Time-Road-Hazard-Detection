@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from src.data.signals import FEATURE_NAMES, signal_features, state_runs, suspicious_signal_periods
+from src.data.signals import (FEATURE_NAMES, checked_entry_directions, in_periods, signal_features, state_runs,
+                              suspicious_signal_periods)
 from src.evaluation.bootstrap import cluster_bootstrap, paired_difference, window_ade
 from src.evaluation.subgroups import evaluation_labels, situations, subgroup_metrics
 
@@ -64,6 +65,19 @@ def test_signal_features_use_only_the_present():
     assert f["s_green"].tolist() == [1, 0, 0, 0] and f["s_yellow"].tolist() == [0, 1, 0, 0]
     assert np.allclose(f["s_elapsed_min"][:3], [10 / 60, 1 / 60, 12 / 60])   # time since the state began
     assert f["l_red"].tolist() == [1, 1, 1, 0] and f["signal_known"].tolist() == [1, 1, 1, 0]
+    # the first state of the recording began before the video: its duration is only a lower bound
+    assert f["s_elapsed_known"].tolist() == [0, 1, 1, 0] and f["l_elapsed_known"].tolist() == [0, 0, 0, 0]
+
+
+def test_entry_direction_check_and_periods():
+    rng = np.random.default_rng(0)
+    xy = np.r_[rng.normal([0, 50], 2, (20, 2)), rng.normal([50, 0], 2, (20, 2)), [[0, 50]]]
+    entry = np.array(["N"] * 20 + ["E"] * 20 + ["E"])        # the last track starts among the N tracks
+    checked = checked_entry_directions(xy, entry, np.array(["X"] * 41), k=5)
+    assert checked[-1] == "Unknown" and (checked[:40] == entry[:40]).all()
+    windows = pd.DataFrame({"recording": ["R", "R", "Q"], "t": [10.0, 50.0, 50.0]})
+    periods = pd.DataFrame({"recording": ["R"], "start": [40.0], "end": [60.0]})
+    assert in_periods(windows, periods).tolist() == [False, True, False]
 
 
 def test_suspicious_periods():
@@ -71,3 +85,13 @@ def test_suspicious_periods():
                            "in_time": [100, 103, 106, 109, 112, 400, 50]})
     p = suspicious_signal_periods(routes, min_vehicles=5, margin_s=60)
     assert len(p) == 1 and p.loc[0, "start"] == 40 and p.loc[0, "end"] == 172
+
+
+def test_time_block_clusters_and_positional_subgroups():
+    from src.evaluation.bootstrap import time_block_clusters
+    from src.evaluation.subgroups import subgroup_metrics
+    meta = pd.DataFrame({"recording": ["A", "A", "B"], "t": [10.0, 70.0, 10.0]}, index=[5, 6, 7])
+    assert time_block_clusters(meta).tolist() == ["A#0", "A#1", "B#0"]
+    labels = pd.DataFrame({"g": ["x", "y", "x"]}, index=[10, 11, 12])     # not 0..N-1
+    out = subgroup_metrics(np.array([[1.0] * 50, [3.0] * 50, [1.0] * 50]), labels, "g", min_windows=1)
+    assert out.set_index("g").loc["x", "ADE_3s_m"] == 1.0
