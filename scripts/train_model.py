@@ -164,9 +164,21 @@ def run(frame: str | None = None, seeds=None, device: str | None = None, train_o
     x_train, y_train = data["x"][is_train], data["y"][is_train]
     x_sel, y_sel = data["x"][sel], data["y"][sel]
     runs = []
+    same = json.loads(json.dumps({"settings": settings, "training": train_settings, "protocol": protocol}))
+    trained = False
     for k, seed in enumerate(seeds):
-        if k and pause_s > 0:
+        # a seed that finished before an interruption (same settings) is not trained again
+        done = checkpoints_dir / name / f"seed{seed}.json"
+        if done.exists() and done.with_suffix(".pt").exists():
+            saved = json.loads(done.read_text())
+            if {key: saved.get(key) for key in same} == same:
+                runs.append(saved["run"])
+                log(f"seed {seed}: already trained ({done.name}), validation ADE 3 s "
+                    f"{saved['run']['validation']['all']['ADE_3s_m']:.3f} m")
+                continue
+        if trained and pause_s > 0:
             time.sleep(pause_s)
+        trained = True
         cfg = TrainConfig.from_dict({**train_settings, "seed": seed})
         set_seed(seed)
         model = Scaled(build_net(settings), norm)
@@ -187,6 +199,7 @@ def run(frame: str | None = None, seeds=None, device: str | None = None, train_o
         best = best_epoch(history)
         runs.append({"seed": seed, "best_epoch": best["epoch"], "epochs": len(history), "minutes": minutes,
                      "history": history, "validation": result})
+        done.write_text(json.dumps({**same, "run": runs[-1]}, indent=1))
         log(f"seed {seed}: best epoch {best['epoch']}, validation ADE 3 s {result['all']['ADE_3s_m']:.3f} m, "
             f"{minutes:.1f} min")
 

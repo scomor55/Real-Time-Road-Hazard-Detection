@@ -13,13 +13,18 @@ For every method and split: metrics (mean over seeds and their spread),
 users), the paired difference against CA + stop, errors by subgroup, and the
 speed of the models. Predictions of the chosen model (seed 0) and of the
 baselines are saved in the shared format (``preds/``) for the conflict warnings.
-Writes ``results/final[_raw]/`` with ``--confirm-test`` (refuses if the tests were already measured there),
-otherwise ``results/final_val[_raw]/``.
+Writes ``results/final[_raw]/`` with ``--confirm-test`` (refuses if the tests were already measured there,
+or if a test run started there and did not finish), otherwise ``results/final_val[_raw]/``. Also written:
+the paired difference of the chosen model against every other method (``paired_vs_chosen.csv``), the ADE
+of every moving motor vehicle window (``window_ade.npz``, mean over seeds) and the SHA-256 of every
+checkpoint that was measured (in ``settings.json``).
 """
 
 import argparse
+import hashlib
 import json
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -109,6 +114,8 @@ def experiment_predictions(name: str, meta, hist, fut, raw: bool) -> tuple[list[
         model, _ = load_checkpoint(path, build_net)
         preds.append(from_frame(predict(model, d["x"]), d["origin"], d["angle"]))
         facts = {"parameters": n_parameters(model), "seeds": len(paths), **speed_of(model, d["x"])}
+    trained = settings.get("history", "smoothed")
+    facts["input"] = trained if trained == "raw" or not raw else "trained smoothed, raw input"
     return preds, facts
 
 
@@ -142,16 +149,17 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
     errors, facts = {}, {}
     for name in BASELINES:
         pred = physics(name, hist, fut.shape[1])
-        errors[name] = [displacement_errors(pred, fut)]
+        errors[name] = [displacement_errors(pred, fut).astype(np.float32)]
         save_predictions(ROOT / "preds", f"{name.replace(' + ', '_').replace(' ', '_').lower()}"
                          f"{'_raw' if raw else ''}", split, meta["window_id"].to_numpy(), pred)
-        facts[name] = {"parameters": 0, "seeds": 1}
+        facts[name] = {"parameters": 0, "seeds": 1, "input": "raw" if raw else "smoothed"}
     for name in experiments:
         preds, facts[name] = experiment_predictions(name, meta, hist, fut, raw)
-        errors[name] = [displacement_errors(p, fut) for p in preds]
+        errors[name] = [displacement_errors(p, fut).astype(np.float32) for p in preds]
         if name == chosen:
             save_predictions(ROOT / "preds", f"{name}_seed0{'_raw' if raw else ''}", split,
                              meta["window_id"].to_numpy(), preds[0])
+        del preds
 
     blocks = time_block_clusters(meta)
     tracks = meta["track_uid"].to_numpy()
@@ -160,9 +168,11 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
         subsets["moving motor vehicles, record not shifted"] = moving & ~suspicious
     if seen_in_training[moving].any():
         subsets["moving motor vehicles, road users not in training"] = moving & ~seen_in_training
-    rows, paired = [], []
+    rows, paired, paired_chosen = [], [], []
+    window_values = {"window_id": meta["window_id"].to_numpy()[moving]}
     for subset, mask in subsets.items():
         ref = window_ade(errors[REFERENCE][0][mask])
+        chosen_values = np.mean([window_ade(e[mask]) for e in errors[chosen]], axis=0) if chosen in errors else None
         for name, errs in errors.items():
             per_seed = [metrics(e[mask]) for e in errs]
             row = {"split": split, "subset": subset, "method": name, **facts[name]}
@@ -172,6 +182,8 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
                 if col == "ADE_3s_m" and len(v) > 1:
                     row["seed_spread_m"] = v.std(ddof=1)
             values = np.mean([window_ade(e[mask]) for e in errs], axis=0)
+            if subset == "moving motor vehicles":
+                window_values[name] = values.astype(np.float32)
             for unit, clusters in [("block", blocks[mask]), ("road_user", tracks[mask])]:
                 ci = cluster_bootstrap(values, clusters)
                 row[f"ci_low_{unit}"], row[f"ci_high_{unit}"], row[f"clusters_{unit}"] = ci["low"], ci["high"], ci["clusters"]
@@ -180,6 +192,11 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
                 for unit, clusters in [("block", blocks[mask]), ("road_user", tracks[mask])]:
                     d = paired_difference(values, ref, clusters)
                     paired.append({"split": split, "subset": subset, "method": name, "unit": unit, **d})
+            if chosen_values is not None and name != chosen:      # chosen - other (negative: chosen is better)
+                for unit, clusters in [("block", blocks[mask]), ("road_user", tracks[mask])]:
+                    d = paired_difference(chosen_values, values, clusters)
+                    paired_chosen.append({"split": split, "subset": subset, "chosen": chosen, "method": name,
+                                          "unit": unit, **d})
 
     sub = []
     for by, mask in [("situation", (labels["group"] == "motor vehicle").to_numpy()), ("manoeuvre", moving),
@@ -187,7 +204,24 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
         for name, errs in errors.items():
             t = pd.concat([subgroup_metrics(e, labels, by, mask) for e in errs]).groupby(by, as_index=False).mean(numeric_only=True)
             sub.append(t.rename(columns={by: "subgroup"}).assign(split=split, by=by, method=name))
-    return {"rows": rows, "paired": paired, "subgroups": sub}
+    return {"rows": rows, "paired": paired, "paired_chosen": paired_chosen, "subgroups": sub,
+            "window_ade": window_values}
+
+
+def checkpoint_hashes(experiments: list[str]) -> dict:
+    """SHA-256 of every checkpoint that is measured, so the tested weights can be checked later."""
+    out = {}
+    for name in experiments:
+        for path in sorted((CHECKPOINTS / name).glob("seed*.pt")):
+            out[f"{name}/{path.name}"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return out
+
+
+def git_head() -> str:
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return ""
 
 
 def export_model(name: str) -> Path:
@@ -218,9 +252,12 @@ def main() -> None:
             parser.error("--confirm-test needs --chosen: the model is chosen on validation before the test is opened")
         done = out_dir / "settings.json"
         if done.exists() and json.loads(done.read_text()).get("tests"):
-            raise SystemExit(f"{done.relative_to(ROOT).as_posix()} says the tests were already measured "
-                             f"({json.loads(done.read_text()).get('date')}); refusing to measure them again")
+            raise SystemExit(f"{done.relative_to(ROOT).as_posix()} says the tests were already measured or a test run "
+                             f"started there ({json.loads(done.read_text()).get('date')}); refusing to measure them again")
     out_dir.mkdir(parents=True, exist_ok=True)
+    hashes = checkpoint_hashes(args.experiments)
+    record = {"experiments": args.experiments, "chosen": args.chosen, "history": args.history,
+              "git_head": git_head(), "checkpoint_sha256": hashes}
     meta, hist, fut = load_windows(PROCESSED / ("windows_raw" if raw else "windows"))
     half = validation_half(meta, VALIDATION_BLOCK_S)
     label_hist = load_windows(PROCESSED / "windows")[1] if raw else hist
@@ -237,8 +274,12 @@ def main() -> None:
     sig = np.load(PROCESSED / "signal_features.npz")
     suspicious = pd.Series(sig["suspicious"], index=sig["window_id"]).reindex(meta["window_id"]).to_numpy(bool)
     seen = meta["track_uid"].isin(meta.loc[meta["split"] == "train", "track_uid"]).to_numpy()
-    rows, paired, sub = [], [], []
+    rows, paired, paired_chosen, sub, window_values = [], [], [], [], {}
     for split, mask in splits.items():
+        if split.startswith("test") and args.confirm_test and not (out_dir / "settings.json").exists():
+            # written before the first test window is predicted: a crashed run cannot be repeated quietly
+            (out_dir / "settings.json").write_text(json.dumps({**record, "physics": BASELINES, "tests": "started",
+                                                               "date": time.strftime("%Y-%m-%d %H:%M")}, indent=1))
         print(f"{split}: {mask.sum():,} windows", flush=True)
         idx = np.flatnonzero(mask)
         r = evaluate_split(split.split(" ")[0] if split.startswith("val") else split.replace(" ", "_"),
@@ -246,14 +287,19 @@ def main() -> None:
                            args.chosen, suspicious[idx], seen[idx], label_hist[idx])
         rows += r["rows"]
         paired += r["paired"]
+        paired_chosen += r["paired_chosen"]
         sub += r["subgroups"]
-    summary = pd.DataFrame(rows)
-    summary.to_csv(out_dir / "summary.csv", index=False, float_format="%.4f")
-    pd.DataFrame(paired).to_csv(out_dir / "paired_vs_ca_stop.csv", index=False, float_format="%.4f")
-    pd.concat(sub).to_csv(out_dir / "subgroups.csv", index=False, float_format="%.4f")
-    (out_dir / "settings.json").write_text(json.dumps({"experiments": args.experiments, "chosen": args.chosen,
-                                                       "physics": BASELINES,
-                                                       "history": args.history, "tests": args.confirm_test,
+        window_values.update({f"{split.split(' ')[0] if split.startswith('val') else split.replace(' ', '_')}/{k}": v
+                              for k, v in r["window_ade"].items()})
+        del r
+        # written after every split, so a crash in a later split keeps the earlier ones
+        summary = pd.DataFrame(rows)
+        summary.to_csv(out_dir / "summary.csv", index=False, float_format="%.4f")
+        pd.DataFrame(paired).to_csv(out_dir / "paired_vs_ca_stop.csv", index=False, float_format="%.4f")
+        pd.DataFrame(paired_chosen).to_csv(out_dir / "paired_vs_chosen.csv", index=False, float_format="%.4f")
+        pd.concat(sub).to_csv(out_dir / "subgroups.csv", index=False, float_format="%.4f")
+        np.savez_compressed(out_dir / "window_ade.npz", **window_values)
+    (out_dir / "settings.json").write_text(json.dumps({**record, "physics": BASELINES, "tests": args.confirm_test,
                                                        "date": time.strftime("%Y-%m-%d %H:%M")}, indent=1))
     if args.chosen and args.confirm_test and not raw:
         export_model(args.chosen)

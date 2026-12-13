@@ -81,3 +81,8 @@ experiments:
   gru_nb_dropout:         {model: {model: gru, size: 128, layers: 1, context: [neighbours], dropout: 0.1}, training: {lr_schedule: plateau, max_epochs: 60}}
   gru_nb_wide:            {model: {model: gru, size: 256, layers: 1, context: [neighbours]}, training: {lr_schedule: plateau, max_epochs: 60}}
   gru_nb_k3:              {model: {model: gru, size: 128, layers: 1, context: [neighbours], modes: 3}, training: {lr_schedule: plateau, max_epochs: 60}}
+
+  # step 10: the same models with the history (and the neighbours) from raw positions instead of the smoothed ones,
+  # which contain about 0.4 s of future at "now". The pair shows what the neighbours add without any look-ahead.
+  gru_raw:                {model: {model: gru, size: 128, layers: 1, history: raw}, training: {lr_schedule: plateau, max_epochs: 60}}
+  gru_neighbours_raw:     {model: {model: gru, size: 128, layers: 1, context: [neighbours], history: raw}, training: {lr_schedule: plateau, max_epochs: 60}}
