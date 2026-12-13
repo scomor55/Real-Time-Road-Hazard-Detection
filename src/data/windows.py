@@ -152,3 +152,16 @@ def split_by_time(df: pd.DataFrame, rec_end: pd.Series, cfg: WindowConfig) -> np
     is_test_b = df["recording"].str.split("/").str[0].isin(cfg.test_b_intersections)
     return np.where(df["recording"] == cfg.test_recording, "test",
                     np.where(is_test_b, "test_b", np.where(is_val, "val", "train")))
+
+def validation_half(meta: pd.DataFrame, block_s: float = 60.0) -> np.ndarray:
+    """Which half of validation a window belongs to: ``"stop"``, ``"report"`` or ``""`` (not validation).
+
+    Validation time is cut into blocks of ``block_s`` seconds (by the moment
+    "now"); blocks alternate between the two halves. Early stopping and the
+    learning-rate schedule look only at the ``stop`` half, and models are
+    compared on the ``report`` half, so the reported number is not the one the
+    training already picked the best epoch on.
+    """
+    block = np.floor(meta["t"].to_numpy() / block_s).astype(int)
+    half = np.where(block % 2 == 0, "stop", "report")
+    return np.where(meta["split"].to_numpy() == "val", half, "")
