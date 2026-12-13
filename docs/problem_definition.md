@@ -28,20 +28,20 @@ From the last 2 seconds of drone trajectories at a signalized intersection, pred
 
 ## Measurable goals
 
-| Goal | Measure | Baseline so far (test recording) |
+| Goal | Measure | Baseline so far (test A, TI recording 2) |
 |---|---|---|
-| The learned model predicts better than physics | Average error up to 3 s (ADE) on moving motor vehicles, with bootstrap confidence intervals; miss rate (error above 2 m) at 3 s | Constant velocity 1.58 m, constant acceleration 1.57 m, constant acceleration with stop 1.25 m; miss rate at 3 s 73 %, 67 % and 53 % |
+| The learned model predicts better than physics | Average error up to 3 s (ADE) on moving motor vehicles, with bootstrap confidence intervals; miss rate (error above 2 m) at 3 s | Constant velocity 1.58 m, constant acceleration 1.57 m, constant acceleration with stop 1.25 m; miss rate at 3 s 73 %, 67 % and 53 %. Test B (FIDRT): 1.56, 1.25 and 1.07 m |
 | Context helps where it should | Error for vehicles starting from rest and for turning vehicles, with and without signal state and neighbours | to be measured |
 | Warnings come early enough | Share of conflicts warned at least 2 s before they start, and median lead time | Constant velocity: median lead under 1 s, no conflict warned 2 s ahead |
 | Warnings are usable | False alarms per hour at the same share of detected conflicts | Constant velocity: 8–9 of 13 warnable conflicts at 23–50 false alarms per hour |
 
-Every choice (model, settings, warning horizon) is made on the validation or development recordings; the test recording is measured once.
+Every choice (model, settings, warning horizon) is made on the validation or development recordings; each test set is measured once.
 
 ## Scope
 
 **In scope**
 
-- Drone trajectories of the FLUID dataset [7]: the T-intersection (3 recordings, 78 min, 1,515 road users), and the other two FLUID intersections if they can be added by 10.12.
+- Drone trajectories of all three FLUID intersections [7]: the T-intersection TI (3 recordings, 78 min, 1,515 road users), the four-leg intersection FI (8 recordings, 170 min, 14,824 road users) and the four-leg intersection with right-turn lanes FIDRT (3 recordings, 57 min, 4,521 road users). Models are trained on TI and FI; FIDRT is a second test set (test B) on an intersection the models never see.
 - Prediction at 10 Hz from 2 s of history to 5 s ahead, for all classes of road users.
 - Our own definition of reference conflicts on the trajectories, and the evaluation of warnings against it.
 - Models of increasing complexity: constant velocity, constant acceleration, MLP, GRU, GRU with signal state, GRU with neighbours.

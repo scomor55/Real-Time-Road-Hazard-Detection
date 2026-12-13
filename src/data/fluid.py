@@ -50,9 +50,29 @@ def find_files(data_dir: Path, pattern: str) -> list[Path]:
     return sorted(Path(data_dir).rglob(pattern))
 
 
+# The three FLUID intersections: T-intersection, four-leg intersection, four-leg with right-turn lanes
+INTERSECTIONS = ("TI", "FI", "FIDRT")
+
+
+def intersection_of(path: Path) -> str:
+    """Intersection of a FLUID file: from a folder named TI / FI / FIDRT, or from a file name
+    like 'FI_conflict.csv'. Files without either (the original flat layout) belong to TI."""
+    path = Path(path)
+    for part in reversed(path.parent.parts):
+        if part in INTERSECTIONS:
+            return part
+    prefix = path.name.split("_", 1)[0]
+    return prefix if prefix in INTERSECTIONS else "TI"
+
+
 def recording_name(path: Path) -> str:
-    """'20250529_video-1_Traj.csv' -> '20250529_video-1'."""
-    return path.stem.rsplit("_", 1)[0]
+    """'.../FI/traj/20250120_video_Traj.csv' -> 'FI/20250120_video'.
+
+    The intersection is part of the name because the same recording name appears at
+    more than one intersection (20250120_video exists at FI and at FIDRT).
+    """
+    path = Path(path)
+    return f"{intersection_of(path)}/{path.stem.rsplit('_', 1)[0]}"
 
 
 def load_trajectories(paths: list[Path]) -> pd.DataFrame:
@@ -65,6 +85,7 @@ def load_trajectories(paths: list[Path]) -> pd.DataFrame:
     for path in paths:
         df = pd.read_csv(path)
         df["recording"] = recording_name(path)
+        df["intersection"] = intersection_of(path)
         frames.append(df)
     traj = pd.concat(frames, ignore_index=True)
     traj["track_uid"] = traj["recording"] + "/" + traj["id"].astype(str)
@@ -182,7 +203,7 @@ def load_conflicts(paths: list[Path], fps: float = FPS) -> pd.DataFrame:
     Columns are renamed to snake_case; ``recording`` and ``time`` (s) are added.
     FLUID defines a conflict as 0 s <= TTC <= 2 s and 0 s <= DGT <= 4 s.
     """
-    conflicts = pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
+    conflicts = pd.concat([pd.read_csv(p).assign(intersection=intersection_of(p)) for p in paths], ignore_index=True)
     conflicts = conflicts.rename(
         columns={
             "Scene": "scene", "Frame": "frame",
@@ -192,7 +213,7 @@ def load_conflicts(paths: list[Path], fps: float = FPS) -> pd.DataFrame:
             "DGT/PET": "dgt", "conflict_type": "conflict_type",
         }
     )
-    conflicts["recording"] = conflicts["scene"].str.replace("_Traj", "", regex=False)
+    conflicts["recording"] = conflicts["intersection"] + "/" + conflicts["scene"].str.replace("_Traj", "", regex=False)
     conflicts["time"] = conflicts["frame"] / fps
     return conflicts
 
