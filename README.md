@@ -97,12 +97,18 @@ The rules were written down before the experiments they apply to (the night of 9
 13. **Raw history on the tests:** `gru_neighbours_raw` and `gru_raw`, plus `gru_neighbours` and `gru` given raw input although they were trained on smoothed positions (labelled as such). The physics settings are chosen again on the stop half of validation.
 14. **Sanity check first:** CA + stop must reproduce the physics results above (test A 1.25 m on 9,650 windows, test B 1.07 m on 41,962 windows). Both test sets were already used for the physics baselines, and test A also for the warning prototype, so "once" applies to the learned models. The SHA-256 of every finalist's weights is committed before the test and written into `results/final/settings.json`.
 
+*Added on 18 December at 00:05, before the result of the last candidate (`gru_nb_lr3e-4`) and before the test, after a fifth review:*
+
+15. **Raw history if a recipe variant is chosen.** If the chosen model is `gru_nb_dropout` or `gru_nb_lr3e-4` (same architecture and inputs as `gru_neighbours`), the raw-history run stays as in rule 13 and the chosen model is added with raw input, labelled "trained smoothed". No new raw training.
+16. **Vehicles standing now.** "Starting from standstill" is defined by the future (the vehicle did start), so it favours a model that predicts starts too often. The final evaluation therefore also reports all motor vehicles that stand now (those that start and those that stay), and the signal hypothesis is read on both.
+17. **Interrupted test.** If the test run stops because of something outside the code (restart, power), it is run once more with the same command and the same weights (same SHA-256); the record of the interrupted run is kept and both are reported. A rerun after a code error is reported as such.
+
 ## Repository structure
 
 ```
 ├── configs/              # parameters (windows and split, baselines, models, conflict definition, warnings)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
-├── docs/                 # problem definition (draft)
+├── docs/                 # problem definition
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
@@ -110,17 +116,30 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 04_warnings.ipynb         # early warnings from predicted trajectories (prototype)
 │   ├── 05_leakage_checks.ipynb   # forbidden input columns; smoothed positions contain 0.4 s of future
 │   ├── 06_all_intersections.ipynb  # TI, FI and FIDRT: overview, split with test B, baselines
-│   └── 07_mlp.ipynb              # first learned model: MLP, coordinate frames, unseen intersection
-├── results/              # figures and tables produced by the notebooks; experiment_log.csv
-├── scripts/              # command-line entry points (building windows, training models)
+│   ├── 07_mlp.ipynb              # first learned model: MLP, coordinate frames, unseen intersection
+│   ├── 08_evaluation.ipynb       # errors by subgroup, bootstrap intervals
+│   └── 09_results_for_reviewers.ipynb  # all experiments, the choice and the final test (runs in Colab)
+├── results/
+│   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary
+│   ├── final/            # the single test run: summary, paired differences, subgroups, settings with SHA-256
+│   ├── final_raw/        # the same with history from raw positions
+│   ├── final_models/     # weights of the chosen model (3 seeds) and its settings
+│   ├── experiment_log.csv  # every experiment with its conclusion
+│   └── ...               # figures and tables of the notebooks
+├── scripts/
+│   ├── make_windows.py, make_signal_features.py, make_neighbour_features.py   # data preparation
+│   ├── train_model.py, run_experiments.py      # training (named experiments in configs/models.yaml)
+│   ├── compare_experiments.py                  # the selection rule
+│   ├── summarize_experiments.py                # all experiments next to the physics baselines
+│   └── evaluate_final.py                       # validation, and the tests once with --confirm-test
 ├── src/
 │   ├── baselines/        # physics baselines
 │   ├── conflicts/        # TTC, conflict events, comparison with annotations, warnings
-│   ├── data/             # loading FLUID, windows and split
-│   ├── evaluation/       # metrics, saving predictions
-│   ├── models/           # coordinate frames, MLP
+│   ├── data/             # loading FLUID, windows and split, signal state, neighbours
+│   ├── evaluation/       # metrics, subgroups, bootstrap intervals, saving predictions
+│   ├── models/           # coordinate frames, MLP, sequence models and attention over neighbours
 │   ├── training/         # model inputs, training loop, early stopping, checkpoints
-│   └── viz/              # shared chart style
+│   └── viz/              # shared chart style, block diagram of a model
 ├── tests/                # checks on cases with a known answer
 ├── CONTRIBUTING.md       # how we work: branches, pull requests, shared formats
 └── requirements.txt
