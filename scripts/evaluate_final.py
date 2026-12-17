@@ -168,9 +168,14 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
         subsets["moving motor vehicles, record not shifted"] = moving & ~suspicious
     if seen_in_training[moving].any():
         subsets["moving motor vehicles, road users not in training"] = moving & ~seen_in_training
-    # secondary measure of the signal hypothesis (README rule 12): vehicles that start from standstill
-    subsets["motor vehicles starting from standstill"] = ((labels["group"] == "motor vehicle")
-                                                          & (labels["situation"] == "starting from standstill")).to_numpy()
+    # secondary measures of the signal hypothesis (README rules 12 and 16): vehicles that start from standstill
+    # (picked by the future), and all vehicles that stand now (start or stay)
+    motor = (labels["group"] == "motor vehicle").to_numpy()
+    for name, situ in [("motor vehicles starting from standstill", ["starting from standstill"]),
+                       ("motor vehicles standing now", ["starting from standstill", "standing"])]:
+        mask = motor & labels["situation"].isin(situ).to_numpy()
+        if mask.any():
+            subsets[name] = mask
     rows, paired, paired_chosen = [], [], []
     window_values = {"window_id": meta["window_id"].to_numpy()[moving]}
     for subset, mask in subsets.items():
@@ -227,6 +232,16 @@ def git_head() -> str:
         return ""
 
 
+def uncommitted_code() -> list[str]:
+    """Changed or new files under scripts/, src/ and configs/ (the code that produces the numbers)."""
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--", "scripts", "src", "configs"], cwd=ROOT,
+                             capture_output=True, text=True).stdout
+    except OSError:
+        return ["git not available"]
+    return [line for line in out.splitlines() if line.strip() and "__pycache__" not in line]
+
+
 def export_model(name: str) -> Path:
     """Copy the chosen model's checkpoints (all seeds) and settings to results/final_models/<name>/ (kept in git)."""
     import shutil
@@ -246,6 +261,9 @@ def main() -> None:
     parser.add_argument("--history", choices=["smoothed", "raw"], default="smoothed")
     parser.add_argument("--confirm-test", action="store_true", help="also measure test A and test B (once!)")
     args = parser.parse_args()
+    args.experiments = list(dict.fromkeys(args.experiments))         # each experiment once
+    if args.chosen and args.chosen not in args.experiments:
+        parser.error(f"--chosen {args.chosen} is not in --experiments")
     set_threads()
     raw = args.history == "raw"
     # validation-only runs never touch results/final*: the record of the single test opening stays as it was
@@ -257,10 +275,13 @@ def main() -> None:
         if done.exists() and json.loads(done.read_text()).get("tests"):
             raise SystemExit(f"{done.relative_to(ROOT).as_posix()} says the tests were already measured or a test run "
                              f"started there ({json.loads(done.read_text()).get('date')}); refusing to measure them again")
+        dirty = uncommitted_code()
+        if dirty:
+            raise SystemExit("commit the code first, the test record must name the exact code: " + ", ".join(dirty))
     out_dir.mkdir(parents=True, exist_ok=True)
     hashes = checkpoint_hashes(args.experiments)
     record = {"experiments": args.experiments, "chosen": args.chosen, "history": args.history,
-              "git_head": git_head(), "checkpoint_sha256": hashes}
+              "git_head": git_head(), "uncommitted_code": uncommitted_code(), "checkpoint_sha256": hashes}
     meta, hist, fut = load_windows(PROCESSED / ("windows_raw" if raw else "windows"))
     half = validation_half(meta, VALIDATION_BLOCK_S)
     label_hist = load_windows(PROCESSED / "windows")[1] if raw else hist
@@ -281,8 +302,9 @@ def main() -> None:
     for split, mask in splits.items():
         if split.startswith("test") and args.confirm_test and not (out_dir / "settings.json").exists():
             # written before the first test window is predicted: a crashed run cannot be repeated quietly
+            record["started"] = time.strftime("%Y-%m-%d %H:%M")
             (out_dir / "settings.json").write_text(json.dumps({**record, "physics": BASELINES, "tests": "started",
-                                                               "date": time.strftime("%Y-%m-%d %H:%M")}, indent=1))
+                                                               "date": record["started"]}, indent=1))
         print(f"{split}: {mask.sum():,} windows", flush=True)
         idx = np.flatnonzero(mask)
         r = evaluate_split(split.split(" ")[0] if split.startswith("val") else split.replace(" ", "_"),
