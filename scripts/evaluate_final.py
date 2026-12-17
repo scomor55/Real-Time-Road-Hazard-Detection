@@ -168,6 +168,9 @@ def evaluate_split(split: str, meta, hist, fut, experiments: list[str], raw: boo
         subsets["moving motor vehicles, record not shifted"] = moving & ~suspicious
     if seen_in_training[moving].any():
         subsets["moving motor vehicles, road users not in training"] = moving & ~seen_in_training
+    # secondary measure of the signal hypothesis (README rule 12): vehicles that start from standstill
+    subsets["motor vehicles starting from standstill"] = ((labels["group"] == "motor vehicle")
+                                                          & (labels["situation"] == "starting from standstill")).to_numpy()
     rows, paired, paired_chosen = [], [], []
     window_values = {"window_id": meta["window_id"].to_numpy()[moving]}
     for subset, mask in subsets.items():
