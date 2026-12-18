@@ -1,0 +1,34 @@
+{
+ "model": "gru",
+ "hidden": [
+  256,
+  256
+ ],
+ "dropout": 0.0,
+ "frame": "agent",
+ "heading_lag_steps": 10,
+ "min_heading_displacement_m": 0.5,
+ "context": [
+  "neighbours"
+ ],
+ "modes": 1,
+ "history": "smoothed",
+ "size": 128,
+ "layers": 1,
+ "experiment": "gru_neighbours",
+ "train_on": "all",
+ "n_inputs": 156,
+ "fut_steps": 50,
+ "layout": {
+  "n_history": 84,
+  "seq_shape": [
+   21,
+   4
+  ],
+  "n_static": 8,
+  "nb_shape": [
+   8,
+   8
+  ]
+ }
+}
