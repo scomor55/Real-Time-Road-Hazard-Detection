@@ -36,7 +36,7 @@ There are two test sets: **test A** is TI recording 2 (a known intersection, a r
 
 ## Results
 
-**Final test, measured once on 18 December after the model was chosen on validation.** Moving motor vehicles, ADE up to 3 s (average error over the first 3 s), mean of 3 seeds, 95 % interval from a bootstrap over 60 s blocks. Test A is an unseen recording of TI, test B (FIDRT) an intersection that was never used for training or for any choice.
+**Final test, measured once on 18 December after the model was chosen on validation.** Moving motor vehicles, ADE up to 3 s (average error over the first 3 s), mean of 3 seeds, 95 % interval from a bootstrap over 60 s blocks. Test A is an unseen recording of TI, test B (FIDRT) an intersection that was never used for training or model selection.
 
 | Method | Validation (report half) | Test A (TI rec. 2, 9,650 windows) | Test B (FIDRT, 41,962 windows) | Error at 5 s, test A / B |
 |---|---|---|---|---|
@@ -53,11 +53,11 @@ There are two test sets: **test A** is TI recording 2 (a known intersection, a r
 
 ![Final test](results/evaluation/03_final_test.png)
 
-- **Primary result (rule 11):** the chosen model is better than CA + stop on both test sets: test A −0.366 m (−29 %, interval −0.429 to −0.314 m), test B −0.260 m (−24 %, interval −0.284 to −0.236 m). CA + stop reproduces the earlier physics numbers exactly (sanity check, rule 14).
-- **Secondary:** the chosen model is better than every other finalist on both tests (paired intervals exclude 0), except the model with the signal on test A.
-- **Signal hypothesis (rules 12 and 16):** on test A, which has no period with a shifted signal record, the model with the signal is 0.017 m better (interval 0.008 to 0.026 m), and 0.029 m better for vehicles that start from standstill; for all vehicles standing now there is no difference. This is consistent with the explanation that the quality of the signal record limits the gain on validation, but it is not a proof. On test B, an intersection the model has never seen, the model with the signal is worse (by 0.016 m outside shifted periods), which suggests that the signal input does not transfer to a new intersection.
-- **Without the look-ahead of the smoothing (rule 13, `results/final_raw/`):** trained and measured on raw positions, the same architecture gets 0.945 m on test A and 0.875 m on test B, against 1.378 m and 1.143 m for CA + stop on the same raw history: −31 % and −23 % (intervals −0.494 to −0.383 m and −0.294 to −0.244 m). The advantage over physics therefore does not come from the 0.4 s of future in the smoothed positions. Models trained on smoothed positions lose much of their gain when they get raw input (GRU + neighbours 1.177 / 0.974 m), so a real-time system has to be trained on the kind of positions it will see.
-- **Speed:** the chosen model (311,140 parameters) needs about 0.02 ms per window in batches of 1,024 and 0.7 ms for a single window on a laptop CPU.
+- **Primary result (rule 11):** the chosen model is better than CA + stop on both test sets: test A −0.366 m (−29 %, interval −0.429 to −0.314 m), test B −0.260 m (−24 %, interval −0.284 to −0.236 m). CA + stop reproduces the earlier physics numbers to the two recorded decimals (sanity check, rule 14).
+- **Secondary:** by rule 11 the chosen model is better than every other finalist on both tests (paired intervals exclude 0), except the model with the signal on test A. The differences of 1 to 2 cm to the other attention models are within twice the seed spread, so they are small. The MLP with neighbours as a flat list, level with the GRU on validation, is the weakest learned model on both tests and worse than the MLP without neighbours (+0.029 m and +0.059 m).
+- **Signal hypothesis (rules 12 and 16):** on test A, which has no period with a shifted signal record, the model with the signal is 0.017 m better (interval 0.0075 to 0.026 m), and 0.029 m better for vehicles that start from standstill; for all vehicles standing now there is no difference, because the gain for those that start is offset by a loss for those that stay. The differences are smaller than twice the seed spread. This is consistent with the explanation that the quality of the signal record limits the gain on validation, but it is not a proof. On test B, an intersection the model has never seen, the model with the signal is worse (by 0.015 m outside shifted periods) and much less stable across seeds for standing vehicles.
+- **Without the look-ahead of the smoothing (rule 13, `results/final_raw/`):** trained and measured on raw positions, the same architecture gets 0.945 m on test A and 0.875 m on test B, against 1.378 m and 1.143 m for CA + stop on the same raw history: −31 % and −23 % (intervals −0.494 to −0.383 m and −0.294 to −0.244 m). Even against CA + stop with the smoothed history, which has the look-ahead, the model trained on raw history is better by 24 % and 18 % (paired, from `window_ade.npz` of both runs), so the look-ahead does not explain the advantage. The target stays the smoothed future in both runs. Models trained on smoothed positions lose much of their gain when they get raw input (GRU + neighbours 1.177 / 0.974 m), so a real-time system has to be trained on the kind of positions it will see.
+- **Speed:** the chosen model (311,140 parameters) needs about 0.02 ms per window in batches of 1,024 and 0.7 ms for a single window on a laptop CPU (forward pass only, without building the neighbour features).
 - The choice was made on validation before the test and is not changed by it. Everything is in `results/final/` (with the SHA-256 of the tested weights); the weights are in `results/final_models/`.
 
 **How the model was chosen (validation, 3 seeds per model).** Every experiment changes one thing against a named reference (`configs/models.yaml`, `results/experiment_log.csv`, `results/experiments/`).
@@ -66,12 +66,12 @@ There are two test sets: **test A** is TI recording 2 (a known intersection, a r
 |---|---|---|
 | MLP over 2 s of one road user, in its own frame | 0.810 ± 0.012 m | first learned model, better than physics |
 | Learning rate halved on plateau | 0.787 ± 0.001 m | recipe for all later models |
-| + signal state, + neighbours as a flat list | 0.771 / 0.758 m | neighbours help, signal only without neighbours |
+| + signal state, + neighbours as a flat list | 0.771 / 0.758 m | both help on validation (the flat list does not hold up on the tests) |
 | GRU over the history (LSTM, CNN: same or worse) | 0.761 ± 0.001 m | reading in order helps |
 | **GRU + attention over the 8 nearest neighbours** | **0.610 ± 0.002 m** | largest step; checked for leakage by an independent review |
 | + signal / + dropout / lower learning rate / three futures | 0.609 / 0.608 / 0.614 / 0.637 m | none recognised better |
 
-**Unseen intersection.** Trained on FI only and measured on TI, every learned model is worse than CA + stop (GRU + neighbours 1.437 ± 0.154 m, GRU 1.378 m, MLP + neighbours 1.543 m, CA + stop 1.224 m). The chosen family passes the check written before the run only because its seeds spread widely. The main reason is speed: at FI only 0.1 % of moving vehicle windows are faster than 12 m/s, at TI 12.8 %, and the models trained on FI predict about 37 m in 3 s where fast vehicles drive 44 m. The chosen model is trained on TI and FI; test B shows how it does on a new intersection.
+**Unseen intersection.** Trained on FI only and measured on TI, every learned model is worse than CA + stop (GRU + neighbours 1.437 ± 0.154 m, GRU 1.378 m, MLP + neighbours 1.543 m, CA + stop 1.224 m). The chosen family passes the check written before the run only because its seeds spread widely; on the TI windows of the train part, reported by rule 8, the difference is +0.306 m (interval +0.20 to +0.43 m), more than twice the spread, so there it would not pass. A descriptive analysis after the result points to speed: at FI only 0.1 % of moving vehicle windows are faster than 12 m/s, at TI 12.8 %, and for vehicles going straight above 12 m/s the models trained on FI predict about 37 m in 3 s where the vehicles drive 44 m. The chosen model is trained on TI and FI; test B shows how it does on a new intersection.
 
 **Reference conflicts (TI):** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
 
@@ -179,8 +179,8 @@ pip install -r requirements.txt
    python -m scripts.compare_experiments --reference gru --experiments gru_neighbours
    python -m scripts.evaluate_final --experiments ... --chosen ... --confirm-test   # once
    ```
-   The exact commands of the final evaluation are in `results/final/settings.json` (experiments, chosen model, code commit, SHA-256 of the weights).
-5. **Without training:** `notebooks/09_results_for_reviewers.ipynb` downloads the data, rebuilds the windows and recomputes the test numbers from the committed weights in `results/final_models/` (Colab: Runtime → Run all).
+   The arguments of the final evaluation are in `results/final/settings.json` (experiments, chosen model, code commit, SHA-256 of the weights). In a clone the test command refuses to run, because `results/final/` already records the single test.
+5. **Without training:** `notebooks/09_results_for_reviewers.ipynb` downloads the data, rebuilds the windows and recomputes the chosen model's test numbers from its committed weights in `results/final_models/` (Colab: Runtime → Run all; it reads the `main` branch). The other finalists and the raw-history models need training to be recomputed.
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 
