@@ -8,7 +8,7 @@ The core of the project is a trajectory-prediction model that we develop and tra
 
 > Semester project for the course **Methods and Applications of Artificial Intelligence**.
 
-**Status:** 🚧 In development (submission 25.12.2026). Physics baselines, reference conflicts, a first warning prototype and a first learned model (MLP, validation only) are done; further models are in progress.
+**Status:** 🚧 Final stage (submission 25.12.2026). Physics baselines, reference conflicts, a first warning prototype and the learned trajectory models are done; the chosen model was measured once on both test sets on 18 December (see [Results](#results)).
 
 ---
 
@@ -34,36 +34,43 @@ They are listed in [`data/README.md`](data/README.md).
 **Split:** the first 80 % / last 20 % of TI recordings 1 and 3 and of all FI recordings are train / validation, separated by a guard gap so that no moment belongs to both.
 There are two test sets: **test A** is TI recording 2 (a known intersection, a recording never used in training) and **test B** is all of FIDRT (an intersection the models never see), which shows whether a model learned how road users move or only the lanes of the training intersections.
 
-## Results so far
+## Results
 
-**Trajectory prediction, test A (TI recording 2), moving motor vehicles (9,650 windows).** ADE = average error up to 3 s; miss = error above 2 m.
+**Final test, measured once on 18 December after the model was chosen on validation.** Moving motor vehicles, ADE up to 3 s (average error over the first 3 s), mean of 3 seeds, 95 % interval from a bootstrap over 60 s blocks. Test A is an unseen recording of TI, test B (FIDRT) an intersection that was never used for training or for any choice.
 
-| Method | ADE up to 3 s | Error at 3 s | Miss at 3 s | Error at 5 s |
+| Method | Validation (report half) | Test A (TI rec. 2, 9,650 windows) | Test B (FIDRT, 41,962 windows) | Error at 5 s, test A / B |
 |---|---|---|---|---|
-| Constant velocity (velocity from the last 0.1 s) | 1.58 m | 4.05 m | 72.9 % | 9.85 m |
-| Constant acceleration (acceleration from the last 1.0 s) | 1.57 m | 4.15 m | 66.8 % | 11.30 m |
-| Constant acceleration with stop (velocity from 0.5 s, acceleration from 1.0 s) | **1.25 m** | 3.19 m | 53.4 % | 8.40 m |
+| Constant velocity | 1.195 | 1.576 | 1.564 | 9.85 / 10.42 m |
+| Constant acceleration with stop (CA + stop) | 1.032 | 1.246 | 1.071 | 8.40 / 7.49 m |
+| MLP | 0.787 | 1.011 | 0.883 | 6.49 / 6.30 m |
+| MLP + neighbours (flat list) | 0.758 | 1.040 | 0.942 | 6.31 / 6.43 m |
+| GRU | 0.761 | 0.948 | 0.858 | 6.10 / 6.13 m |
+| LSTM | 0.760 | 0.955 | 0.856 | 6.13 / 6.11 m |
+| CNN (TCN) | 0.767 | 0.957 | 0.863 | 6.16 / 6.16 m |
+| Flat encoder + attention over neighbours | 0.618 | 0.896 | 0.824 | 5.40 / 5.50 m |
+| GRU + signal + attention over neighbours | 0.609 | 0.863 | 0.826 | 5.12 / 5.64 m |
+| **GRU + attention over neighbours (chosen)** | **0.610** | **0.880** [0.831, 0.938] | **0.811** [0.794, 0.827] | **5.32 / 5.47 m** |
 
-**Test B (FIDRT, 41,962 windows).**
+![Final test](results/evaluation/03_final_test.png)
 
-| Method | ADE up to 3 s | Error at 3 s | Miss at 3 s | Error at 5 s |
-|---|---|---|---|---|
-| Constant velocity (velocity from the last 0.1 s) | 1.56 m | 4.14 m | 78.4 % | 10.42 m |
-| Constant acceleration (acceleration from the last 1.0 s) | 1.25 m | 3.37 m | 59.7 % | 9.40 m |
-| Constant acceleration with stop (velocity from 0.5 s, acceleration from 1.0 s) | **1.07 m** | 2.78 m | 52.9 % | 7.49 m |
+- **Primary result (rule 11):** the chosen model is better than CA + stop on both test sets: test A −0.366 m (−29 %, interval −0.429 to −0.314 m), test B −0.260 m (−24 %, interval −0.284 to −0.236 m). CA + stop reproduces the earlier physics numbers exactly (sanity check, rule 14).
+- **Secondary:** the chosen model is better than every other finalist on both tests (paired intervals exclude 0), except the model with the signal on test A.
+- **Signal hypothesis (rules 12 and 16):** on test A, which has no period with a shifted signal record, the model with the signal is 0.017 m better (interval 0.008 to 0.026 m), and 0.029 m better for vehicles that start from standstill; for all vehicles standing now there is no difference. This is consistent with the explanation that the quality of the signal record limits the gain on validation, but it is not a proof. On test B, an intersection the model has never seen, the model with the signal is worse (by 0.016 m outside shifted periods), which suggests that the signal input does not transfer to a new intersection.
+- **Speed:** the chosen model (311,140 parameters) needs about 0.02 ms per window in batches of 1,024 and 0.7 ms for a single window on a laptop CPU.
+- The choice was made on validation before the test and is not changed by it. Everything is in `results/final/` (with the SHA-256 of the tested weights); the weights are in `results/final_models/`.
 
-All settings were chosen on validation (TI and FI); each test set was measured once. The choices are the same as with TI alone. Learned models must beat these numbers on both test sets.
+**How the model was chosen (validation, 3 seeds per model).** Every experiment changes one thing against a named reference (`configs/models.yaml`, `results/experiment_log.csv`, `results/experiments/`).
 
-**First learned model: MLP (validation only).** Learned models are compared on validation (TI and FI, moving motor vehicles, 34,100 windows); the test sets are measured once, after the final model is chosen. Mean ± standard deviation over 3 seeds.
+| Step | ADE up to 3 s | Decision |
+|---|---|---|
+| MLP over 2 s of one road user, in its own frame | 0.810 ± 0.012 m | first learned model, better than physics |
+| Learning rate halved on plateau | 0.787 ± 0.001 m | recipe for all later models |
+| + signal state, + neighbours as a flat list | 0.771 / 0.758 m | neighbours help, signal only without neighbours |
+| GRU over the history (LSTM, CNN: same or worse) | 0.761 ± 0.001 m | reading in order helps |
+| **GRU + attention over the 8 nearest neighbours** | **0.610 ± 0.002 m** | largest step; checked for leakage by an independent review |
+| + signal / + dropout / lower learning rate / three futures | 0.609 / 0.608 / 0.614 / 0.637 m | none recognised better |
 
-| Method | ADE up to 3 s | Error at 1 s | Miss at 3 s | Error at 5 s |
-|---|---|---|---|---|
-| Constant velocity (velocity from the last 0.1 s) | 1.19 m | 0.48 m | 60.9 % | 7.40 m |
-| Constant acceleration with stop | 1.02 m | 0.41 m | 52.4 % | 7.39 m |
-| MLP, coordinates of the intersection | 1.08 ± 0.03 m | 0.55 m | 49.3 % | 5.49 m |
-| MLP, coordinates of the road user | **0.81 ± 0.01 m** | 0.34 m | 42.0 % | 5.28 m |
-
-The MLP sees the last 2 s of one road user, rotated so that it drives along the x axis, and its type. An MLP without the rotation is 0.02 m better on validation, but only because it uses the direction on the map: trained on FI alone and measured on TI it gets 2.03 m, against 1.26 m with the rotation (CA with stop: 1.22 m). Details in `notebooks/07_mlp.ipynb`; every experiment is listed in [`results/experiment_log.csv`](results/experiment_log.csv).
+**Unseen intersection.** Trained on FI only and measured on TI, every learned model is worse than CA + stop (GRU + neighbours 1.437 ± 0.154 m, GRU 1.378 m, MLP + neighbours 1.543 m, CA + stop 1.224 m). The chosen family passes the check written before the run only because its seeds spread widely. The main reason is speed: at FI only 0.1 % of moving vehicle windows are faster than 12 m/s, at TI 12.8 %, and the models trained on FI predict about 37 m in 3 s where fast vehicles drive 44 m. The chosen model is trained on TI and FI; test B shows how it does on a new intersection.
 
 **Reference conflicts (TI):** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
 
@@ -171,6 +178,8 @@ pip install -r requirements.txt
    python -m scripts.compare_experiments --reference gru --experiments gru_neighbours
    python -m scripts.evaluate_final --experiments ... --chosen ... --confirm-test   # once
    ```
+   The exact commands of the final evaluation are in `results/final/settings.json` (experiments, chosen model, code commit, SHA-256 of the weights).
+5. **Without training:** `notebooks/09_results_for_reviewers.ipynb` downloads the data, rebuilds the windows and recomputes the test numbers from the committed weights in `results/final_models/` (Colab: Runtime → Run all).
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 
