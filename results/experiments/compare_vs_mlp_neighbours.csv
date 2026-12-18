@@ -3,3 +3,8 @@ mlp_signal_neighbours,mlp_neighbours,report,0.7584,0.0055,0.7578,0.0058,0.0006,0
 gru,mlp_neighbours,report,0.7610,0.0011,0.7578,0.0058,0.0032,0.0116,-0.0087,0.0134,13/26,not recognised
 gru_neighbours,mlp_neighbours,report,0.6100,0.0019,0.7578,0.0058,-0.1478,0.0116,-0.1591,-0.1353,26/26,better
 flat_attn_neighbours,mlp_neighbours,report,0.6176,0.0014,0.7578,0.0058,-0.1403,0.0116,-0.1523,-0.1270,26/26,better
+mlp_nb_k3,mlp_neighbours,report,0.8028,0.0115,0.7578,0.0058,0.0450,0.0230,0.0395,0.0511,1/26,worse
+mlp_nb_wide,mlp_neighbours,report,0.7605,0.0019,0.7578,0.0058,0.0027,0.0116,-0.0017,0.0074,9/26,not recognised
+mlp_nb_dropout,mlp_neighbours,report,0.7550,0.0009,0.7578,0.0058,-0.0028,0.0116,-0.0060,0.0010,14/26,not recognised
+mlp_nb_small,mlp_neighbours,report,0.7558,0.0009,0.7578,0.0058,-0.0021,0.0116,-0.0063,0.0019,15/26,not recognised
+mlp_nb_deep,mlp_neighbours,report,0.7590,0.0037,0.7578,0.0058,0.0011,0.0116,-0.0022,0.0049,12/26,not recognised
