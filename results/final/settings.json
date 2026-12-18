@@ -1,0 +1,55 @@
+{
+ "experiments": [
+  "gru_neighbours",
+  "gru",
+  "mlp_neighbours",
+  "gru_signal_neighbours",
+  "flat_attn_neighbours",
+  "cnn",
+  "lstm",
+  "mlp_plateau"
+ ],
+ "chosen": "gru_neighbours",
+ "history": "smoothed",
+ "git_head": "68d39aa10b9d64028e31627e0bc35309e591dff5",
+ "uncommitted_code": [],
+ "checkpoint_sha256": {
+  "gru_neighbours/seed0.pt": "87852a89932fc795e817281a39f7aa2121bc31766261f7d8bedda76210787e70",
+  "gru_neighbours/seed1.pt": "174a28b267fcd9999d94ed3a63170f5d25074e168723e3059d72750bddace020",
+  "gru_neighbours/seed2.pt": "8a0dc36ef40e961446982f0f31e6e14692c995bd7bdba76c3e1e245f759496e0",
+  "gru/seed0.pt": "d4c1c3a5e6612a99cf7d06f059d3e9765c8cc0087eedd3f5085ced5d94d11323",
+  "gru/seed1.pt": "094c5ab38807c3ab071da520bf043f56ea78a532f5a218f92765511df866ce00",
+  "gru/seed2.pt": "18baca369287c1f0567bd2e15f7debd19d16ff66545b26c3cfbb581f7029ea85",
+  "mlp_neighbours/seed0.pt": "41f5143c08a2d0b2ea27bf1c248c0b6a192cdc5a2d6f692cd1db267cded8c3c9",
+  "mlp_neighbours/seed1.pt": "d74afb5f9243705394bc774f38b4c3791a7e57ea77061afc9a1d663b8c87dba3",
+  "mlp_neighbours/seed2.pt": "6dcadd15d982711ffbdc75124474e3ba3f8e2880457436bdd94463a3335bad52",
+  "gru_signal_neighbours/seed0.pt": "5c496c4fa9fd126e3a0665ac0b4275e67b3a9bd37e6b7d56a0fa5e429ab04c5f",
+  "gru_signal_neighbours/seed1.pt": "a84d764963d7c2cbb01bf54b81d484b35a1c30f93be22ba3a108576650b0b4cf",
+  "gru_signal_neighbours/seed2.pt": "0af424a9897435f3969f10b417de662291a9d2a9adddc82f89f101fd1c195de8",
+  "flat_attn_neighbours/seed0.pt": "a07dd5cae14be8ee2d2d71c83198370860b108b15223f09cf454d8844fca5ff4",
+  "flat_attn_neighbours/seed1.pt": "e8cad5c44ea3afc4964cb93393c4e8588a8d76853fd3acfc85d53a09ea85b59a",
+  "flat_attn_neighbours/seed2.pt": "6dc959da758445371ac70e01f18de4c7d1219863db95f88988d55b8618e8ecbb",
+  "cnn/seed0.pt": "3c320cfefbf8f8e71e031a664efd6f79b9421f485bb739663ca80725957b71d2",
+  "cnn/seed1.pt": "e8c95f8098d84dcc1f2cbf7089023a692b1d016bd3329a910e2d8f1f87cddb89",
+  "cnn/seed2.pt": "74af904b2da88921deb13cba64235344a66f0a422f4a1cf3a150534aad96fa37",
+  "lstm/seed0.pt": "f96a610db48f3729367c90af3f62777c6f3d409253b21651da8122bc84ec3e7f",
+  "lstm/seed1.pt": "d0a20dd2c5335f7feaf99c599c6c4aa21c76172b3da90e99f90b55a1bf692f2a",
+  "lstm/seed2.pt": "049d1900d112f08f59756f9fbb7115d63d21402875362b316e1f5e532f2cc3d8",
+  "mlp_plateau/seed0.pt": "c73f1dd1fd990e2682ccba6fd428531abf96859dff23f4c3b0cf1f80e1caf052",
+  "mlp_plateau/seed1.pt": "bffe0c3abfaa5efdb405ec047089bfe5739e9d786d99441aec101734776f1445",
+  "mlp_plateau/seed2.pt": "049b732a9bb2c652fc95d18d2c0589a78c10d99698db791864baab62755a3e34"
+ },
+ "started": "2026-12-18 02:54",
+ "physics": {
+  "CV": {
+   "velocity_lag": 1
+  },
+  "CA + stop": {
+   "velocity_lag": 5,
+   "acceleration_lag": 10,
+   "stop": true
+  }
+ },
+ "tests": true,
+ "date": "2026-12-18 02:58"
+}
