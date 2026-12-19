@@ -1,6 +1,6 @@
 # Problem definition
 
-*Written on 5.12.2026, before the models. The questions and goals are unchanged; the results and answers were added on 20.12.2026.*
+*Written on 5.12.2026, before the models. The questions and goals are unchanged; the results and answers were added on 19.12.2026.*
 
 ## Motivation
 

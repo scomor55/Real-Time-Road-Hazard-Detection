@@ -47,7 +47,7 @@ the choice of the horizon and the primary result stay as written; these are addi
 
 ## Added after the results were known
 
-*20 December 2026, after an independent review recomputed the conflicts and the counts with its own code (no differences) and checked the inputs for information from the future (none).*
+*19 December 2026, after an independent review recomputed the conflicts and the counts with its own code (no differences) and checked the inputs for information from the future (none).*
 
 **Not stated above, and applied to every method alike:** a conflict counts only if a warning was possible at all, that is if both road users had 2 s of history before it (the rule of notebooks 04 and 11). On FIDRT this leaves 195 of 321 conflicts; in the others somebody entered the view too late.
 
