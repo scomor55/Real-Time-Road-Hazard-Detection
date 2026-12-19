@@ -126,7 +126,9 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 06_all_intersections.ipynb  # TI, FI and FIDRT: overview, split with test B, baselines
 │   ├── 07_mlp.ipynb              # first learned model: MLP, coordinate frames, unseen intersection
 │   ├── 08_evaluation.ipynb       # errors by subgroup, bootstrap intervals
-│   └── 09_results_for_reviewers.ipynb  # all experiments, the choice and the final test (runs in Colab)
+│   └── 09_results.ipynb  # all experiments, the choice and the final test 
+(runs in Colab)
+│   └── 10_causal_smoothing.ipynb # smoothing that uses only the past, for a live system;
 ├── results/
 │   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary
 │   ├── final/            # the single test run: summary, paired differences, subgroups, settings with SHA-256

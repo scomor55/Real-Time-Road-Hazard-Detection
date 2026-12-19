@@ -156,11 +156,15 @@ def frame_predicted_conflicts(now: np.ndarray, heading_now: np.ndarray, velocity
     return pd.DataFrame({"i": i[keep], "j": j[keep], "tau": (first[keep] + 1) / cfg.fps})
 
 
-def recording_predicted_conflicts(agents: pd.DataFrame, predictor: Predictor, cfg: WarningConfig) -> pd.DataFrame:
+def recording_predicted_conflicts(agents: pd.DataFrame, predictor: Predictor | np.ndarray, cfg: WarningConfig) -> pd.DataFrame:
     """Run a predictor and :func:`frame_predicted_conflicts` at every frame of one recording.
 
     ``agents`` comes from :func:`add_history_columns`. Only road users with a full
-    history take part. Returns columns frame, id_1, id_2 (id_1 < id_2), tau.
+    history take part. ``predictor`` is either a function history -> future, or
+    predictions computed beforehand for every row of ``agents`` (array
+    (len(agents), fut_steps, 2), as from :func:`src.conflicts.model_warnings.model_predictions`),
+    for models that need more than the history (e.g. the neighbours).
+    Returns columns frame, id_1, id_2 (id_1 < id_2), tau.
     """
     pos = agents[["cx_m", "cy_m"]].to_numpy()
     steps = np.arange(-cfg.hist_steps, 1)
@@ -171,7 +175,7 @@ def recording_predicted_conflicts(agents: pd.DataFrame, predictor: Predictor, cf
             continue
         idx = frame.index.to_numpy()
         hist = pos[idx[:, None] + steps]
-        pred = predictor(hist)
+        pred = predictor[idx] if isinstance(predictor, np.ndarray) else predictor(hist)
         found = frame_predicted_conflicts(
             now=hist[:, -1], heading_now=frame["past_heading"].to_numpy(),
             velocity=frame[["past_vx", "past_vy"]].to_numpy(), pred=pred,
@@ -219,7 +223,8 @@ def match_warnings(episodes: pd.DataFrame, events: pd.DataFrame, lenient_events:
     Returns the events with ``detected`` and ``lead_s``, and the episodes with ``false_alarm``.
     """
     fps = cfg.fps
-    episodes = episodes[[pair_key(a, b) not in artifact_pairs for a, b in zip(episodes["id_1"], episodes["id_2"])]]
+    keep = np.array([pair_key(a, b) not in artifact_pairs for a, b in zip(episodes["id_1"], episodes["id_2"])], dtype=bool)
+    episodes = episodes.loc[keep] if len(episodes) else episodes  # a boolean array, so an empty list never selects columns
     by_pair: dict[tuple, list[tuple[int, int]]] = {}
     for e in episodes.itertuples():
         by_pair.setdefault(pair_key(e.id_1, e.id_2), []).append((e.start_frame, e.end_frame))

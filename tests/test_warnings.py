@@ -5,7 +5,8 @@ import pandas as pd
 
 from src.baselines.physics import constant_velocity
 from src.conflicts.warnings import (
-    WarningConfig, add_history_columns, frame_predicted_conflicts, match_warnings, operating_point, warning_episodes,
+    WarningConfig, add_history_columns, frame_predicted_conflicts, match_warnings, operating_point,
+    recording_predicted_conflicts, warning_episodes,
 )
 
 CFG = WarningConfig()
@@ -83,3 +84,27 @@ def test_matching_lead_time_and_false_alarms():
 def test_operating_point_is_shortest_horizon_with_best_recall():
     curve = pd.DataFrame({"horizon_s": [1.0, 2.0, 3.0, 4.0], "recall": [0.1, 0.5, 0.5, 0.4]})
     assert operating_point(curve) == 2.0
+
+
+def test_matching_without_any_warning():
+    events = pd.DataFrame({"id_1": [1], "id_2": [2], "onset_frame": [100], "end_frame": [105]})
+    no_warnings = pd.DataFrame(columns=["id_1", "id_2", "start_frame", "end_frame"])
+    matched, warned = match_warnings(no_warnings, events, events, artifact_pairs={(7, 8)}, cfg=CFG)
+    assert matched["detected"].tolist() == [False] and warned.empty and "false_alarm" in warned
+
+
+def test_precomputed_predictions_give_the_same_warnings_as_a_predictor():
+    frames = np.arange(40)
+    rows = []
+    for uid, (x0, vx) in enumerate([(0.0, 10.0), (60.0, -10.0)], start=1):
+        rows.append(pd.DataFrame({"id": uid, "frame": frames, "cx_m": x0 + vx * frames / 10, "cy_m": 0.0,
+                                  "length": 4.5, "width": 1.8}))
+    agents = add_history_columns(pd.concat(rows, ignore_index=True), CFG)
+    pos = agents[["cx_m", "cy_m"]].to_numpy()
+    ok = (agents["has_history"] & agents["past_vx"].notna()).to_numpy()
+    pre = np.full((len(agents), CFG.fut_steps, 2), np.nan)
+    idx = np.flatnonzero(ok)
+    pre[idx] = constant_velocity(pos[idx[:, None] + np.arange(-CFG.hist_steps, 1)], CFG.fut_steps)
+    from_function = recording_predicted_conflicts(agents, lambda h: constant_velocity(h, CFG.fut_steps), CFG)
+    from_array = recording_predicted_conflicts(agents, pre, CFG)
+    assert len(from_function) > 0 and from_function.equals(from_array)
