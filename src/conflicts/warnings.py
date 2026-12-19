@@ -148,13 +148,16 @@ def frame_predicted_conflicts(now: np.ndarray, heading_now: np.ndarray, velocity
                         axis=1) - radius_sum
     heading = path_headings(now, pred, heading_now, cfg.heading_min_speed_mps / cfg.fps)
     centres = _centres(pred, heading, off)  # (N, fut_steps, C, 2)
-    d = np.linalg.norm(centres[j][:, :, None, :, :] - centres[i][:, :, :, None, :], axis=-1)
-    gap = np.nanmin(d.reshape(len(i), pred.shape[1], -1), axis=2) - radius_sum[:, None]  # (pairs, fut_steps)
-    touches = gap <= 0
-    first = np.where(touches.any(axis=1), touches.argmax(axis=1), -1)
-    keep = (first >= 0) & (gap_now > 0)
+    # Footprints can only touch at steps where the centres are closer than the two half-extents together,
+    # so the circle distances are computed only there (same result, far less work in busy scenes).
+    extent = np.maximum(length, width) / 2
+    pair, step = np.nonzero(centre_dist[candidate] <= (extent[i] + extent[j])[:, None])
+    d = np.linalg.norm(centres[j[pair], step][:, None, :, :] - centres[i[pair], step][:, :, None, :], axis=-1)
+    touches = np.nanmin(d.reshape(len(pair), -1), axis=1) - radius_sum[pair] <= 0
+    first = np.full(len(i), pred.shape[1])
+    np.minimum.at(first, pair[touches], step[touches])
+    keep = (first < pred.shape[1]) & (gap_now > 0)
     return pd.DataFrame({"i": i[keep], "j": j[keep], "tau": (first[keep] + 1) / cfg.fps})
-
 
 def recording_predicted_conflicts(agents: pd.DataFrame, predictor: Predictor | np.ndarray, cfg: WarningConfig) -> pd.DataFrame:
     """Run a predictor and :func:`frame_predicted_conflicts` at every frame of one recording.
