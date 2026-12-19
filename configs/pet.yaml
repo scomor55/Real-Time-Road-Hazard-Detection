@@ -1,0 +1,17 @@
+# Conflicts by their outcome: post-encroachment time (PET) on the actual trajectories, and the same rule on
+# predicted ones. Definition and reasons: docs/warnings_outcome.md (written before any number was computed).
+# Code: src/conflicts/pet.py. Footprints, artifacts and trimming as in configs/conflicts.yaml.
+
+pet_event_s: 2.0               # a conflict: the second road user reaches the spot at most 2 s after the first left it
+pet_lenient_s: 3.0             # a warning before a pair with PET up to 3 s is not a false alarm (as TTC < 3 s in warnings.yaml)
+crossing_min_deg: 30           # only crossing paths: angle between the two directions at the spot
+crossing_max_deg: 150          # (same limits as conflict_type in conflicts.yaml; following in one lane is not PET)
+min_speed_mps: 1.0             # both move at least this fast at the spot (waiting in a queue is not a crossing)
+motor_vehicle_required: true   # at least one of the two is a motor vehicle
+
+# Warning: the same rule on predicted paths. The first road user leaves the spot within the horizon.
+horizons_s: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5]   # the prediction reaches 5 s
+useful_lead_s: 1.0             # share of conflicts warned at least this long before the first road user leaves the spot
+
+bootstrap_block_s: 60          # resampling unit for intervals, as in the trajectory evaluation
+sensitivity_pet_event_s: [1.0, 1.5, 3.0]   # reported next to the main threshold, never chosen
