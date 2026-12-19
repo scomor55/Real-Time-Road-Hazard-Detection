@@ -1,0 +1,91 @@
+split,subset,chosen,method,unit,mean_a,mean_b,diff,diff_low,diff_high,relative,relative_low,relative_high,share_a_not_better,clusters,windows
+val,moving motor vehicles,gru_neighbours,CV,block,0.6100,1.1948,-0.5848,-0.6580,-0.5249,-0.4894,-0.5196,-0.4625,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,CV,road_user,0.6100,1.1948,-0.5848,-0.6189,-0.5543,-0.4894,-0.5034,-0.4760,0.0000,942,17825
+val,moving motor vehicles,gru_neighbours,CA + stop,block,0.6100,1.0316,-0.4215,-0.4547,-0.3905,-0.4086,-0.4288,-0.3861,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,CA + stop,road_user,0.6100,1.0316,-0.4215,-0.4503,-0.3960,-0.4086,-0.4239,-0.3937,0.0000,942,17825
+val,moving motor vehicles,gru_neighbours,gru,block,0.6100,0.7610,-0.1510,-0.1646,-0.1367,-0.1984,-0.2140,-0.1791,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,gru,road_user,0.6100,0.7610,-0.1510,-0.1615,-0.1410,-0.1984,-0.2107,-0.1862,0.0000,942,17825
+val,moving motor vehicles,gru_neighbours,mlp_neighbours,block,0.6100,0.7578,-0.1478,-0.1591,-0.1353,-0.1950,-0.2077,-0.1813,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,mlp_neighbours,road_user,0.6100,0.7578,-0.1478,-0.1575,-0.1382,-0.1950,-0.2063,-0.1839,0.0000,942,17825
+val,moving motor vehicles,gru_neighbours,gru_signal_neighbours,block,0.6100,0.6092,0.0008,-0.0069,0.0072,0.0014,-0.0109,0.0122,0.6180,26,17825
+val,moving motor vehicles,gru_neighbours,gru_signal_neighbours,road_user,0.6100,0.6092,0.0008,-0.0034,0.0053,0.0014,-0.0056,0.0088,0.6510,942,17825
+val,moving motor vehicles,gru_neighbours,flat_attn_neighbours,block,0.6100,0.6176,-0.0075,-0.0113,-0.0041,-0.0122,-0.0179,-0.0068,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,flat_attn_neighbours,road_user,0.6100,0.6176,-0.0075,-0.0112,-0.0041,-0.0122,-0.0178,-0.0067,0.0000,942,17825
+val,moving motor vehicles,gru_neighbours,cnn,block,0.6100,0.7671,-0.1571,-0.1704,-0.1432,-0.2048,-0.2202,-0.1863,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,cnn,road_user,0.6100,0.7671,-0.1571,-0.1679,-0.1472,-0.2048,-0.2171,-0.1925,0.0000,942,17825
+val,moving motor vehicles,gru_neighbours,lstm,block,0.6100,0.7605,-0.1505,-0.1645,-0.1359,-0.1979,-0.2140,-0.1781,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,lstm,road_user,0.6100,0.7605,-0.1505,-0.1610,-0.1408,-0.1979,-0.2105,-0.1858,0.0000,942,17825
+val,moving motor vehicles,gru_neighbours,mlp_plateau,block,0.6100,0.7870,-0.1770,-0.1905,-0.1638,-0.2249,-0.2380,-0.2090,0.0000,26,17825
+val,moving motor vehicles,gru_neighbours,mlp_plateau,road_user,0.6100,0.7870,-0.1770,-0.1882,-0.1663,-0.2249,-0.2371,-0.2131,0.0000,942,17825
+val,"moving motor vehicles, record not shifted",gru_neighbours,CV,block,0.5903,1.1615,-0.5712,-0.6466,-0.5063,-0.4918,-0.5252,-0.4611,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,CV,road_user,0.5903,1.1615,-0.5712,-0.6039,-0.5398,-0.4918,-0.5065,-0.4769,0.0000,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,CA + stop,block,0.5903,1.0120,-0.4217,-0.4547,-0.3878,-0.4167,-0.4344,-0.3963,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,CA + stop,road_user,0.5903,1.0120,-0.4217,-0.4510,-0.3952,-0.4167,-0.4322,-0.4019,0.0000,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,gru,block,0.5903,0.7423,-0.1520,-0.1651,-0.1375,-0.2048,-0.2198,-0.1875,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,gru,road_user,0.5903,0.7423,-0.1520,-0.1626,-0.1419,-0.2048,-0.2173,-0.1923,0.0000,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,mlp_neighbours,block,0.5903,0.7368,-0.1465,-0.1579,-0.1338,-0.1988,-0.2116,-0.1852,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,mlp_neighbours,road_user,0.5903,0.7368,-0.1465,-0.1565,-0.1371,-0.1988,-0.2107,-0.1873,0.0000,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,gru_signal_neighbours,block,0.5903,0.5852,0.0051,0.0005,0.0096,0.0087,0.0008,0.0162,0.9855,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,gru_signal_neighbours,road_user,0.5903,0.5852,0.0051,0.0012,0.0091,0.0087,0.0020,0.0155,0.9920,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,flat_attn_neighbours,block,0.5903,0.5972,-0.0069,-0.0108,-0.0033,-0.0116,-0.0180,-0.0056,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,flat_attn_neighbours,road_user,0.5903,0.5972,-0.0069,-0.0106,-0.0034,-0.0116,-0.0175,-0.0057,0.0005,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,cnn,block,0.5903,0.7486,-0.1583,-0.1713,-0.1441,-0.2115,-0.2264,-0.1940,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,cnn,road_user,0.5903,0.7486,-0.1583,-0.1692,-0.1477,-0.2115,-0.2243,-0.1986,0.0000,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,lstm,block,0.5903,0.7423,-0.1519,-0.1653,-0.1373,-0.2047,-0.2197,-0.1873,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,lstm,road_user,0.5903,0.7423,-0.1519,-0.1628,-0.1415,-0.2047,-0.2172,-0.1920,0.0000,858,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,mlp_plateau,block,0.5903,0.7656,-0.1753,-0.1874,-0.1622,-0.2289,-0.2420,-0.2140,0.0000,23,16625
+val,"moving motor vehicles, record not shifted",gru_neighbours,mlp_plateau,road_user,0.5903,0.7656,-0.1753,-0.1865,-0.1643,-0.2289,-0.2416,-0.2163,0.0000,858,16625
+val,"moving motor vehicles, road users not in training",gru_neighbours,CV,block,0.6118,1.2032,-0.5915,-0.6715,-0.5286,-0.4916,-0.5219,-0.4632,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,CV,road_user,0.6118,1.2032,-0.5915,-0.6277,-0.5574,-0.4916,-0.5063,-0.4771,0.0000,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,CA + stop,block,0.6118,1.0407,-0.4290,-0.4658,-0.3945,-0.4122,-0.4346,-0.3881,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,CA + stop,road_user,0.6118,1.0407,-0.4290,-0.4595,-0.4006,-0.4122,-0.4282,-0.3965,0.0000,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,gru,block,0.6118,0.7640,-0.1522,-0.1671,-0.1365,-0.1993,-0.2164,-0.1785,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,gru,road_user,0.6118,0.7640,-0.1522,-0.1628,-0.1418,-0.1993,-0.2123,-0.1866,0.0000,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,mlp_neighbours,block,0.6118,0.7612,-0.1495,-0.1615,-0.1360,-0.1964,-0.2093,-0.1820,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,mlp_neighbours,road_user,0.6118,0.7612,-0.1495,-0.1596,-0.1399,-0.1964,-0.2082,-0.1846,0.0000,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,gru_signal_neighbours,block,0.6118,0.6115,0.0002,-0.0079,0.0069,0.0003,-0.0123,0.0116,0.5420,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,gru_signal_neighbours,road_user,0.6118,0.6115,0.0002,-0.0044,0.0048,0.0003,-0.0071,0.0079,0.5385,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,flat_attn_neighbours,block,0.6118,0.6198,-0.0080,-0.0117,-0.0046,-0.0130,-0.0186,-0.0076,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,flat_attn_neighbours,road_user,0.6118,0.6198,-0.0080,-0.0118,-0.0044,-0.0130,-0.0190,-0.0072,0.0000,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,cnn,block,0.6118,0.7700,-0.1583,-0.1725,-0.1430,-0.2055,-0.2227,-0.1852,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,cnn,road_user,0.6118,0.7700,-0.1583,-0.1693,-0.1478,-0.2055,-0.2190,-0.1928,0.0000,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,lstm,block,0.6118,0.7636,-0.1519,-0.1671,-0.1358,-0.1989,-0.2167,-0.1784,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,lstm,road_user,0.6118,0.7636,-0.1519,-0.1630,-0.1416,-0.1989,-0.2123,-0.1864,0.0000,876,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,mlp_plateau,block,0.6118,0.7902,-0.1784,-0.1929,-0.1641,-0.2258,-0.2401,-0.2089,0.0000,26,16639
+val,"moving motor vehicles, road users not in training",gru_neighbours,mlp_plateau,road_user,0.6118,0.7902,-0.1784,-0.1904,-0.1673,-0.2258,-0.2395,-0.2137,0.0000,876,16639
+val,motor vehicles starting from standstill,gru_neighbours,CV,block,0.5689,0.8047,-0.2357,-0.2683,-0.1995,-0.2929,-0.3341,-0.2452,0.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,CV,road_user,0.5689,0.8047,-0.2357,-0.2596,-0.2111,-0.2929,-0.3219,-0.2618,0.0000,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,CA + stop,block,0.5689,0.8051,-0.2362,-0.2721,-0.1958,-0.2933,-0.3346,-0.2451,0.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,CA + stop,road_user,0.5689,0.8051,-0.2362,-0.2612,-0.2104,-0.2933,-0.3220,-0.2641,0.0000,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,gru,block,0.5689,0.6990,-0.1301,-0.1573,-0.0982,-0.1861,-0.2272,-0.1410,0.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,gru,road_user,0.5689,0.6990,-0.1301,-0.1504,-0.1076,-0.1861,-0.2157,-0.1548,0.0000,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,mlp_neighbours,block,0.5689,0.6861,-0.1171,-0.1407,-0.0880,-0.1707,-0.2100,-0.1258,0.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,mlp_neighbours,road_user,0.5689,0.6861,-0.1171,-0.1359,-0.0974,-0.1707,-0.1993,-0.1418,0.0000,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,gru_signal_neighbours,block,0.5689,0.5351,0.0338,0.0224,0.0472,0.0632,0.0400,0.0908,1.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,gru_signal_neighbours,road_user,0.5689,0.5351,0.0338,0.0202,0.0474,0.0632,0.0368,0.0910,1.0000,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,flat_attn_neighbours,block,0.5689,0.5780,-0.0090,-0.0168,-0.0008,-0.0156,-0.0290,-0.0013,0.0145,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,flat_attn_neighbours,road_user,0.5689,0.5780,-0.0090,-0.0166,-0.0017,-0.0156,-0.0283,-0.0028,0.0080,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,cnn,block,0.5689,0.6909,-0.1220,-0.1481,-0.0920,-0.1765,-0.2166,-0.1339,0.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,cnn,road_user,0.5689,0.6909,-0.1220,-0.1424,-0.1007,-0.1765,-0.2071,-0.1460,0.0000,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,lstm,block,0.5689,0.6865,-0.1175,-0.1432,-0.0890,-0.1712,-0.2100,-0.1277,0.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,lstm,road_user,0.5689,0.6865,-0.1175,-0.1380,-0.0959,-0.1712,-0.2015,-0.1407,0.0000,281,1996
+val,motor vehicles starting from standstill,gru_neighbours,mlp_plateau,block,0.5689,0.7109,-0.1419,-0.1703,-0.1095,-0.1997,-0.2411,-0.1533,0.0000,25,1996
+val,motor vehicles starting from standstill,gru_neighbours,mlp_plateau,road_user,0.5689,0.7109,-0.1419,-0.1640,-0.1200,-0.1997,-0.2290,-0.1683,0.0000,281,1996
+val,motor vehicles standing now,gru_neighbours,CV,block,0.0977,0.2488,-0.1511,-0.1911,-0.1156,-0.6072,-0.6536,-0.5511,0.0000,26,19223
+val,motor vehicles standing now,gru_neighbours,CV,road_user,0.0977,0.2488,-0.1511,-0.1628,-0.1397,-0.6072,-0.6326,-0.5812,0.0000,430,19223
+val,motor vehicles standing now,gru_neighbours,CA + stop,block,0.0977,0.2851,-0.1874,-0.2274,-0.1517,-0.6573,-0.6924,-0.6153,0.0000,26,19223
+val,motor vehicles standing now,gru_neighbours,CA + stop,road_user,0.0977,0.2851,-0.1874,-0.1992,-0.1757,-0.6573,-0.6792,-0.6344,0.0000,430,19223
+val,motor vehicles standing now,gru_neighbours,gru,block,0.0977,0.1102,-0.0125,-0.0173,-0.0073,-0.1131,-0.1460,-0.0728,0.0000,26,19223
+val,motor vehicles standing now,gru_neighbours,gru,road_user,0.0977,0.1102,-0.0125,-0.0159,-0.0089,-0.1131,-0.1396,-0.0841,0.0000,430,19223
+val,motor vehicles standing now,gru_neighbours,mlp_neighbours,block,0.0977,0.1131,-0.0154,-0.0205,-0.0105,-0.1365,-0.1681,-0.1010,0.0000,26,19223
+val,motor vehicles standing now,gru_neighbours,mlp_neighbours,road_user,0.0977,0.1131,-0.0154,-0.0186,-0.0123,-0.1365,-0.1607,-0.1114,0.0000,430,19223
+val,motor vehicles standing now,gru_neighbours,gru_signal_neighbours,block,0.0977,0.0987,-0.0010,-0.0058,0.0028,-0.0098,-0.0539,0.0311,0.3380,26,19223
+val,motor vehicles standing now,gru_neighbours,gru_signal_neighbours,road_user,0.0977,0.0987,-0.0010,-0.0038,0.0016,-0.0098,-0.0369,0.0168,0.2570,430,19223
+val,motor vehicles standing now,gru_neighbours,flat_attn_neighbours,block,0.0977,0.0982,-0.0004,-0.0021,0.0013,-0.0045,-0.0209,0.0140,0.3090,26,19223
+val,motor vehicles standing now,gru_neighbours,flat_attn_neighbours,road_user,0.0977,0.0982,-0.0004,-0.0018,0.0011,-0.0045,-0.0181,0.0108,0.2845,430,19223
+val,motor vehicles standing now,gru_neighbours,cnn,block,0.0977,0.1097,-0.0120,-0.0169,-0.0068,-0.1095,-0.1429,-0.0683,0.0000,26,19223
+val,motor vehicles standing now,gru_neighbours,cnn,road_user,0.0977,0.1097,-0.0120,-0.0154,-0.0086,-0.1095,-0.1365,-0.0816,0.0000,430,19223
+val,motor vehicles standing now,gru_neighbours,lstm,block,0.0977,0.1085,-0.0108,-0.0154,-0.0058,-0.0992,-0.1320,-0.0597,0.0000,26,19223
+val,motor vehicles standing now,gru_neighbours,lstm,road_user,0.0977,0.1085,-0.0108,-0.0140,-0.0074,-0.0992,-0.1254,-0.0701,0.0000,430,19223
+val,motor vehicles standing now,gru_neighbours,mlp_plateau,block,0.0977,0.1117,-0.0140,-0.0197,-0.0084,-0.1256,-0.1606,-0.0827,0.0000,26,19223
+val,motor vehicles standing now,gru_neighbours,mlp_plateau,road_user,0.0977,0.1117,-0.0140,-0.0174,-0.0104,-0.1256,-0.1522,-0.0976,0.0000,430,19223

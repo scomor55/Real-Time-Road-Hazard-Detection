@@ -26,6 +26,7 @@ so that a laptop can cool down).
 """
 
 import argparse
+import hashlib
 import json
 import os
 import time
@@ -171,11 +172,13 @@ def run(frame: str | None = None, seeds=None, device: str | None = None, train_o
         done = checkpoints_dir / name / f"seed{seed}.json"
         if done.exists() and done.with_suffix(".pt").exists():
             saved = json.loads(done.read_text())
-            if {key: saved.get(key) for key in same} == same:
+            weights = hashlib.sha256(done.with_suffix(".pt").read_bytes()).hexdigest()
+            if {key: saved.get(key) for key in same} == same and saved.get("checkpoint_sha256") == weights:
                 runs.append(saved["run"])
                 log(f"seed {seed}: already trained ({done.name}), validation ADE 3 s "
                     f"{saved['run']['validation']['all']['ADE_3s_m']:.3f} m")
                 continue
+        done.unlink(missing_ok=True)            # this seed is trained again: its old record must not survive
         if trained and pause_s > 0:
             time.sleep(pause_s)
         trained = True
@@ -199,14 +202,15 @@ def run(frame: str | None = None, seeds=None, device: str | None = None, train_o
         best = best_epoch(history)
         runs.append({"seed": seed, "best_epoch": best["epoch"], "epochs": len(history), "minutes": minutes,
                      "history": history, "validation": result})
-        done.write_text(json.dumps({**same, "run": runs[-1]}, indent=1))
+        weights = hashlib.sha256(done.with_suffix(".pt").read_bytes()).hexdigest()
+        done.write_text(json.dumps({**same, "checkpoint_sha256": weights, "run": runs[-1]}, indent=1))
         log(f"seed {seed}: best epoch {best['epoch']}, validation ADE 3 s {result['all']['ADE_3s_m']:.3f} m, "
             f"{minutes:.1f} min")
 
     summary = {"settings": settings, "training": train_settings, "protocol": protocol,
                "validation_block_s": VALIDATION_BLOCK_S if protocol == "split-val" else None,
                "device": device, "threads": threads,
-               "parameters": n_parameters(model), "train_windows": int(is_train.sum()), "runs": runs}
+               "parameters": n_parameters(build_net(settings)), "train_windows": int(is_train.sum()), "runs": runs}
     out = results_dir / f"{name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=1))

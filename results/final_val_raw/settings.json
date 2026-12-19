@@ -1,0 +1,38 @@
+{
+ "experiments": [
+  "gru_neighbours_raw",
+  "gru_neighbours",
+  "gru_raw",
+  "gru"
+ ],
+ "chosen": "gru_neighbours_raw",
+ "history": "raw",
+ "git_head": "f795a6aa4b4515353a4878840d8e210c2a6db1ab",
+ "uncommitted_code": [],
+ "checkpoint_sha256": {
+  "gru_neighbours_raw/seed0.pt": "7ca4c6085076449787f8aff64c870f8ac5da7e72bb96aaa539bab990b0bb0dca",
+  "gru_neighbours_raw/seed1.pt": "38aa247fbe91e6d52864ee467cf45ea67579922c831924730aa48bdb38a84154",
+  "gru_neighbours_raw/seed2.pt": "8ee5eba296101814275c92f7760342b60e5261f3384f86e29a557977dcb6c88a",
+  "gru_neighbours/seed0.pt": "87852a89932fc795e817281a39f7aa2121bc31766261f7d8bedda76210787e70",
+  "gru_neighbours/seed1.pt": "174a28b267fcd9999d94ed3a63170f5d25074e168723e3059d72750bddace020",
+  "gru_neighbours/seed2.pt": "8a0dc36ef40e961446982f0f31e6e14692c995bd7bdba76c3e1e245f759496e0",
+  "gru_raw/seed0.pt": "7101a9112898fc591865686852154ea153395761b50ec2d8e4b3e6c7bde54e15",
+  "gru_raw/seed1.pt": "53b2c9cfb58fd7368fe16f1c20e4fb9b29cecbfa8af35915c8a1ef1c8da1de7b",
+  "gru_raw/seed2.pt": "cd9546a95c37b135e4ba9a07eba67874b00f2cacb70735369d47f72263724efd",
+  "gru/seed0.pt": "d4c1c3a5e6612a99cf7d06f059d3e9765c8cc0087eedd3f5085ced5d94d11323",
+  "gru/seed1.pt": "094c5ab38807c3ab071da520bf043f56ea78a532f5a218f92765511df866ce00",
+  "gru/seed2.pt": "18baca369287c1f0567bd2e15f7debd19d16ff66545b26c3cfbb581f7029ea85"
+ },
+ "physics": {
+  "CV": {
+   "velocity_lag": 3
+  },
+  "CA + stop": {
+   "velocity_lag": 5,
+   "acceleration_lag": 10,
+   "stop": true
+  }
+ },
+ "tests": false,
+ "date": "2026-12-18 04:53"
+}

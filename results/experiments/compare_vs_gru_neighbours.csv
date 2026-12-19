@@ -2,3 +2,5 @@ experiment,reference,subset,ADE_3s_m,sd_m,reference_ADE_3s_m,reference_sd_m,diff
 flat_attn_neighbours,gru_neighbours,report,0.6176,0.0014,0.6100,0.0019,0.0075,0.0037,0.0041,0.0113,5/26,worse
 gru_signal_neighbours,gru_neighbours,report,0.6092,0.0016,0.6100,0.0019,-0.0008,0.0037,-0.0072,0.0069,15/26,not recognised
 gru_nb_k3,gru_neighbours,report,0.6373,0.0051,0.6100,0.0019,0.0273,0.0102,0.0227,0.0335,1/26,worse
+gru_nb_dropout,gru_neighbours,report,0.6080,0.0023,0.6100,0.0019,-0.0020,0.0046,-0.0052,0.0013,14/26,not recognised
+gru_nb_lr3e-4,gru_neighbours,report,0.6144,0.0006,0.6100,0.0019,0.0043,0.0037,0.0012,0.0080,9/26,worse

@@ -8,7 +8,7 @@ The core of the project is a trajectory-prediction model that we develop and tra
 
 > Semester project for the course **Methods and Applications of Artificial Intelligence**.
 
-**Status:** 🚧 In development (submission 25.12.2026). Physics baselines, reference conflicts, a first warning prototype and a first learned model (MLP, validation only) are done; further models are in progress.
+**Status:** 🚧 Final stage (submission 25.12.2026). Physics baselines, reference conflicts, a first warning prototype and the learned trajectory models are done; the chosen model was measured once on both test sets on 18 December (see [Results](#results)).
 
 ---
 
@@ -34,36 +34,44 @@ They are listed in [`data/README.md`](data/README.md).
 **Split:** the first 80 % / last 20 % of TI recordings 1 and 3 and of all FI recordings are train / validation, separated by a guard gap so that no moment belongs to both.
 There are two test sets: **test A** is TI recording 2 (a known intersection, a recording never used in training) and **test B** is all of FIDRT (an intersection the models never see), which shows whether a model learned how road users move or only the lanes of the training intersections.
 
-## Results so far
+## Results
 
-**Trajectory prediction, test A (TI recording 2), moving motor vehicles (9,650 windows).** ADE = average error up to 3 s; miss = error above 2 m.
+**Final test, measured once on 18 December after the model was chosen on validation.** Moving motor vehicles, ADE up to 3 s (average error over the first 3 s), mean of 3 seeds, 95 % interval from a bootstrap over 60 s blocks. Test A is an unseen recording of TI, test B (FIDRT) an intersection that was never used for training or model selection.
 
-| Method | ADE up to 3 s | Error at 3 s | Miss at 3 s | Error at 5 s |
+| Method | Validation (report half) | Test A (TI rec. 2, 9,650 windows) | Test B (FIDRT, 41,962 windows) | Error at 5 s, test A / B |
 |---|---|---|---|---|
-| Constant velocity (velocity from the last 0.1 s) | 1.58 m | 4.05 m | 72.9 % | 9.85 m |
-| Constant acceleration (acceleration from the last 1.0 s) | 1.57 m | 4.15 m | 66.8 % | 11.30 m |
-| Constant acceleration with stop (velocity from 0.5 s, acceleration from 1.0 s) | **1.25 m** | 3.19 m | 53.4 % | 8.40 m |
+| Constant velocity | 1.195 | 1.576 | 1.564 | 9.85 / 10.42 m |
+| Constant acceleration with stop (CA + stop) | 1.032 | 1.246 | 1.071 | 8.40 / 7.49 m |
+| MLP | 0.787 | 1.011 | 0.883 | 6.49 / 6.30 m |
+| MLP + neighbours (flat list) | 0.758 | 1.040 | 0.942 | 6.31 / 6.43 m |
+| GRU | 0.761 | 0.948 | 0.858 | 6.10 / 6.13 m |
+| LSTM | 0.760 | 0.955 | 0.856 | 6.13 / 6.11 m |
+| CNN (TCN) | 0.767 | 0.957 | 0.863 | 6.16 / 6.16 m |
+| Flat encoder + attention over neighbours | 0.618 | 0.896 | 0.824 | 5.40 / 5.50 m |
+| GRU + signal + attention over neighbours | 0.609 | 0.863 | 0.826 | 5.12 / 5.64 m |
+| **GRU + attention over neighbours (chosen)** | **0.610** | **0.880** [0.831, 0.938] | **0.811** [0.794, 0.827] | **5.32 / 5.47 m** |
 
-**Test B (FIDRT, 41,962 windows).**
+![Final test](results/evaluation/03_final_test.png)
 
-| Method | ADE up to 3 s | Error at 3 s | Miss at 3 s | Error at 5 s |
-|---|---|---|---|---|
-| Constant velocity (velocity from the last 0.1 s) | 1.56 m | 4.14 m | 78.4 % | 10.42 m |
-| Constant acceleration (acceleration from the last 1.0 s) | 1.25 m | 3.37 m | 59.7 % | 9.40 m |
-| Constant acceleration with stop (velocity from 0.5 s, acceleration from 1.0 s) | **1.07 m** | 2.78 m | 52.9 % | 7.49 m |
+- **Primary result (rule 11):** the chosen model is better than CA + stop on both test sets: test A −0.366 m (−29 %, interval −0.429 to −0.314 m), test B −0.260 m (−24 %, interval −0.284 to −0.236 m). CA + stop reproduces the earlier physics numbers to the two recorded decimals (sanity check, rule 14).
+- **Secondary:** by rule 11 the chosen model is better than every other finalist on both tests (paired intervals exclude 0), except the model with the signal on test A. The differences of 1 to 2 cm to the other attention models are within twice the seed spread, so they are small. The MLP with neighbours as a flat list, level with the GRU on validation, is the weakest learned model on both tests and worse than the MLP without neighbours (+0.029 m and +0.059 m).
+- **Signal hypothesis (rules 12 and 16):** on test A, which has no period with a shifted signal record, the model with the signal is 0.017 m better (interval 0.0075 to 0.026 m), and 0.029 m better for vehicles that start from standstill; for all vehicles standing now there is no difference, because the gain for those that start is offset by a loss for those that stay. The differences are smaller than twice the seed spread. This is consistent with the explanation that the quality of the signal record limits the gain on validation, but it is not a proof. On test B, an intersection the model has never seen, the model with the signal is worse (by 0.015 m outside shifted periods) and much less stable across seeds for standing vehicles.
+- **Without the look-ahead of the smoothing (rule 13, `results/final_raw/`):** trained and measured on raw positions, the same architecture gets 0.945 m on test A and 0.875 m on test B, against 1.378 m and 1.143 m for CA + stop on the same raw history: −31 % and −23 % (intervals −0.494 to −0.383 m and −0.294 to −0.244 m). Even against CA + stop with the smoothed history, which has the look-ahead, the model trained on raw history is better by 24 % and 18 % (paired, from `window_ade.npz` of both runs), so the look-ahead does not explain the advantage. The target stays the smoothed future in both runs. Models trained on smoothed positions lose much of their gain when they get raw input (GRU + neighbours 1.177 / 0.974 m), so a real-time system has to be trained on the kind of positions it will see.
+- **Speed:** the chosen model (311,140 parameters) needs about 0.02 ms per window in batches of 1,024 and 0.7 ms for a single window on a laptop CPU (forward pass only, without building the neighbour features).
+- The choice was made on validation before the test and is not changed by it. Everything is in `results/final/` (with the SHA-256 of the tested weights); the weights are in `results/final_models/`.
 
-All settings were chosen on validation (TI and FI); each test set was measured once. The choices are the same as with TI alone. Learned models must beat these numbers on both test sets.
+**How the model was chosen (validation, 3 seeds per model).** Every experiment changes one thing against a named reference (`configs/models.yaml`, `results/experiment_log.csv`, `results/experiments/`).
 
-**First learned model: MLP (validation only).** Learned models are compared on validation (TI and FI, moving motor vehicles, 34,100 windows); the test sets are measured once, after the final model is chosen. Mean ± standard deviation over 3 seeds.
+| Step | ADE up to 3 s | Decision |
+|---|---|---|
+| MLP over 2 s of one road user, in its own frame | 0.810 ± 0.012 m | first learned model, better than physics |
+| Learning rate halved on plateau | 0.787 ± 0.001 m | recipe for all later models |
+| + signal state, + neighbours as a flat list | 0.771 / 0.758 m | both help on validation (the flat list does not hold up on the tests) |
+| GRU over the history (LSTM, CNN: same or worse) | 0.761 ± 0.001 m | reading in order helps |
+| **GRU + attention over the 8 nearest neighbours** | **0.610 ± 0.002 m** | largest step; checked for leakage by an independent review |
+| + signal / + dropout / lower learning rate / three futures | 0.609 / 0.608 / 0.614 / 0.637 m | none recognised better |
 
-| Method | ADE up to 3 s | Error at 1 s | Miss at 3 s | Error at 5 s |
-|---|---|---|---|---|
-| Constant velocity (velocity from the last 0.1 s) | 1.19 m | 0.48 m | 60.9 % | 7.40 m |
-| Constant acceleration with stop | 1.02 m | 0.41 m | 52.4 % | 7.39 m |
-| MLP, coordinates of the intersection | 1.08 ± 0.03 m | 0.55 m | 49.3 % | 5.49 m |
-| MLP, coordinates of the road user | **0.81 ± 0.01 m** | 0.34 m | 42.0 % | 5.28 m |
-
-The MLP sees the last 2 s of one road user, rotated so that it drives along the x axis, and its type. An MLP without the rotation is 0.02 m better on validation, but only because it uses the direction on the map: trained on FI alone and measured on TI it gets 2.03 m, against 1.26 m with the rotation (CA with stop: 1.22 m). Details in `notebooks/07_mlp.ipynb`; every experiment is listed in [`results/experiment_log.csv`](results/experiment_log.csv).
+**Unseen intersection.** Trained on FI only and measured on TI, every learned model is worse than CA + stop (GRU + neighbours 1.437 ± 0.154 m, GRU 1.378 m, MLP + neighbours 1.543 m, CA + stop 1.224 m). The chosen family passes the check written before the run only because its seeds spread widely; on the TI windows of the train part, reported by rule 8, the difference is +0.306 m (interval +0.20 to +0.43 m), more than twice the spread, so there it would not pass. A descriptive analysis after the result points to speed: at FI only 0.1 % of moving vehicle windows are faster than 12 m/s, at TI 12.8 %, and for vehicles going straight above 12 m/s the models trained on FI predict about 37 m in 3 s where the vehicles drive 44 m. The chosen model is trained on TI and FI; test B shows how it does on a new intersection.
 
 **Reference conflicts (TI):** 13 events with TTC < 1.5 s (10 per hour) and 52 with TTC < 2.0 s, after removing tracking errors, vehicles passing in neighbouring lanes, and the first and last second of every track (where the image border cuts the boxes).
 
@@ -97,12 +105,18 @@ The rules were written down before the experiments they apply to (the night of 9
 13. **Raw history on the tests:** `gru_neighbours_raw` and `gru_raw`, plus `gru_neighbours` and `gru` given raw input although they were trained on smoothed positions (labelled as such). The physics settings are chosen again on the stop half of validation.
 14. **Sanity check first:** CA + stop must reproduce the physics results above (test A 1.25 m on 9,650 windows, test B 1.07 m on 41,962 windows). Both test sets were already used for the physics baselines, and test A also for the warning prototype, so "once" applies to the learned models. The SHA-256 of every finalist's weights is committed before the test and written into `results/final/settings.json`.
 
+*Added on 18 December at 00:05, before the result of the last candidate (`gru_nb_lr3e-4`) and before the test, after a fifth review:*
+
+15. **Raw history if a recipe variant is chosen.** If the chosen model is `gru_nb_dropout` or `gru_nb_lr3e-4` (same architecture and inputs as `gru_neighbours`), the raw-history run stays as in rule 13 and the chosen model is added with raw input, labelled "trained smoothed". No new raw training.
+16. **Vehicles standing now.** "Starting from standstill" is defined by the future (the vehicle did start), so it favours a model that predicts starts too often. The final evaluation therefore also reports all motor vehicles that stand now (those that start and those that stay), and the signal hypothesis is read on both.
+17. **Interrupted test.** If the test run stops because of something outside the code (restart, power), it is run once more with the same command and the same weights (same SHA-256); the record of the interrupted run is kept and both are reported. A rerun after a code error is reported as such.
+
 ## Repository structure
 
 ```
 ├── configs/              # parameters (windows and split, baselines, models, conflict definition, warnings)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
-├── docs/                 # problem definition (draft)
+├── docs/                 # problem definition
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
@@ -110,17 +124,30 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 04_warnings.ipynb         # early warnings from predicted trajectories (prototype)
 │   ├── 05_leakage_checks.ipynb   # forbidden input columns; smoothed positions contain 0.4 s of future
 │   ├── 06_all_intersections.ipynb  # TI, FI and FIDRT: overview, split with test B, baselines
-│   └── 07_mlp.ipynb              # first learned model: MLP, coordinate frames, unseen intersection
-├── results/              # figures and tables produced by the notebooks; experiment_log.csv
-├── scripts/              # command-line entry points (building windows, training models)
+│   ├── 07_mlp.ipynb              # first learned model: MLP, coordinate frames, unseen intersection
+│   ├── 08_evaluation.ipynb       # errors by subgroup, bootstrap intervals
+│   └── 09_results_for_reviewers.ipynb  # all experiments, the choice and the final test (runs in Colab)
+├── results/
+│   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary
+│   ├── final/            # the single test run: summary, paired differences, subgroups, settings with SHA-256
+│   ├── final_raw/        # the same with history from raw positions
+│   ├── final_models/     # weights of the chosen model (3 seeds) and its settings
+│   ├── experiment_log.csv  # every experiment with its conclusion
+│   └── ...               # figures and tables of the notebooks
+├── scripts/
+│   ├── make_windows.py, make_signal_features.py, make_neighbour_features.py   # data preparation
+│   ├── train_model.py, run_experiments.py      # training (named experiments in configs/models.yaml)
+│   ├── compare_experiments.py                  # the selection rule
+│   ├── summarize_experiments.py                # all experiments next to the physics baselines
+│   └── evaluate_final.py                       # validation, and the tests once with --confirm-test
 ├── src/
 │   ├── baselines/        # physics baselines
 │   ├── conflicts/        # TTC, conflict events, comparison with annotations, warnings
-│   ├── data/             # loading FLUID, windows and split
-│   ├── evaluation/       # metrics, saving predictions
-│   ├── models/           # coordinate frames, MLP
+│   ├── data/             # loading FLUID, windows and split, signal state, neighbours
+│   ├── evaluation/       # metrics, subgroups, bootstrap intervals, saving predictions
+│   ├── models/           # coordinate frames, MLP, sequence models and attention over neighbours
 │   ├── training/         # model inputs, training loop, early stopping, checkpoints
-│   └── viz/              # shared chart style
+│   └── viz/              # shared chart style, block diagram of a model
 ├── tests/                # checks on cases with a known answer
 ├── CONTRIBUTING.md       # how we work: branches, pull requests, shared formats
 └── requirements.txt
@@ -152,6 +179,8 @@ pip install -r requirements.txt
    python -m scripts.compare_experiments --reference gru --experiments gru_neighbours
    python -m scripts.evaluate_final --experiments ... --chosen ... --confirm-test   # once
    ```
+   The arguments of the final evaluation are in `results/final/settings.json` (experiments, chosen model, code commit, SHA-256 of the weights). In a clone the test command refuses to run, because `results/final/` already records the single test.
+5. **Without training:** `notebooks/09_results_for_reviewers.ipynb` downloads the data, rebuilds the windows and recomputes the chosen model's test numbers from its committed weights in `results/final_models/` (Colab: Runtime → Run all; it reads the `main` branch). The other finalists and the raw-history models need training to be recomputed.
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 
