@@ -219,7 +219,8 @@ def match_warnings(episodes: pd.DataFrame, events: pd.DataFrame, lenient_events:
     Returns the events with ``detected`` and ``lead_s``, and the episodes with ``false_alarm``.
     """
     fps = cfg.fps
-    episodes = episodes[[pair_key(a, b) not in artifact_pairs for a, b in zip(episodes["id_1"], episodes["id_2"])]]
+    keep = np.array([pair_key(a, b) not in artifact_pairs for a, b in zip(episodes["id_1"], episodes["id_2"])], dtype=bool)
+    episodes = episodes.loc[keep] if len(episodes) else episodes  # a boolean array, so an empty list never selects columns
     by_pair: dict[tuple, list[tuple[int, int]]] = {}
     for e in episodes.itertuples():
         by_pair.setdefault(pair_key(e.id_1, e.id_2), []).append((e.start_frame, e.end_frame))

@@ -83,3 +83,11 @@ def test_matching_lead_time_and_false_alarms():
 def test_operating_point_is_shortest_horizon_with_best_recall():
     curve = pd.DataFrame({"horizon_s": [1.0, 2.0, 3.0, 4.0], "recall": [0.1, 0.5, 0.5, 0.4]})
     assert operating_point(curve) == 2.0
+
+
+
+def test_matching_without_any_warning():
+    events = pd.DataFrame({"id_1": [1], "id_2": [2], "onset_frame": [100], "end_frame": [105]})
+    no_warnings = pd.DataFrame(columns=["id_1", "id_2", "start_frame", "end_frame"])
+    matched, warned = match_warnings(no_warnings, events, events, artifact_pairs={(7, 8)}, cfg=CFG)
+    assert matched["detected"].tolist() == [False] and warned.empty and "false_alarm" in warned
