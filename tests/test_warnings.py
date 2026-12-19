@@ -1,6 +1,7 @@
 """Checks of warnings from predicted trajectories on cases with a known answer."""
 
 import numpy as np
+import pytest
 import pandas as pd
 
 from src.baselines.physics import constant_velocity
@@ -108,3 +109,45 @@ def test_precomputed_predictions_give_the_same_warnings_as_a_predictor():
     from_function = recording_predicted_conflicts(agents, lambda h: constant_velocity(h, CFG.fut_steps), CFG)
     from_array = recording_predicted_conflicts(agents, pre, CFG)
     assert len(from_function) > 0 and from_function.equals(from_array)
+
+def test_conflict_times_match_a_check_of_every_step():
+    # Busy random scene with curved paths and mixed sizes (pedestrians wider than long too); the
+    # conflict check skips steps where the footprints are too far apart to touch, so compare it with
+    # circle distances at every step of every pair.
+    from src.conflicts.ttc import footprint_offsets
+    from src.conflicts.warnings import _centres, path_headings
+
+    rng = np.random.default_rng(1)
+    n = 40
+    now = rng.uniform(0, 40, (n, 2))
+    velocity = rng.normal(0, 6, (n, 2))
+    turn = rng.normal(0, 0.3, n)
+    t = np.arange(1, CFG.fut_steps + 1) / CFG.fps
+    angle = np.arctan2(velocity[:, 1], velocity[:, 0])[:, None] + turn[:, None] * t
+    speed = np.hypot(*velocity.T)[:, None]
+    pred = now[:, None] + np.cumsum(np.stack([np.cos(angle), np.sin(angle)], -1) * speed[..., None] / CFG.fps, axis=1)
+    length, width = rng.uniform(0.5, 6, n), rng.uniform(0.5, 2.5, n)
+    heading = angle[:, 0]
+    found = frame_predicted_conflicts(now, heading, velocity, pred, length, width, CFG)
+
+    off = np.full((n, 20), np.nan)
+    for k in range(n):
+        o = footprint_offsets(length[k], width[k])
+        off[k, : len(o)] = o
+    centres = _centres(pred, path_headings(now, pred, heading, CFG.heading_min_speed_mps / CFG.fps), off)
+    centres_now = _centres(now, heading, off)
+    expected = {}
+    for a in range(n):
+        for b in range(a + 1, n):
+            if np.hypot(*(velocity[b] - velocity[a])) < CFG.min_relative_speed_mps:
+                continue
+            if np.linalg.norm(pred[b] - pred[a], axis=-1).min() > (length[a] + length[b]) / 2:
+                continue
+            r = (width[a] + width[b]) / 2
+            if np.nanmin(np.linalg.norm(centres_now[b][None] - centres_now[a][:, None], axis=-1)) - r <= 0:
+                continue
+            gap = np.nanmin(np.linalg.norm(centres[b][:, None] - centres[a][:, :, None], axis=-1).reshape(CFG.fut_steps, -1), 1) - r
+            if (gap <= 0).any():
+                expected[(a, b)] = (np.argmax(gap <= 0) + 1) / CFG.fps
+    assert len(expected) > 5
+    assert dict(zip(zip(found["i"], found["j"]), found["tau"])) == pytest.approx(expected)
