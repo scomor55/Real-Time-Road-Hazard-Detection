@@ -1,0 +1,13 @@
+{
+ "part": "dev",
+ "recordings": 8,
+ "minutes": 34.0,
+ "road_users": 3105,
+ "max_in_view": 69,
+ "pet_1s_warnable": 80,
+ "pet_1.5s_warnable": 224,
+ "pet_2s_warnable": 392,
+ "pet_3s_warnable": 670,
+ "pet_2s_all": 438,
+ "artifact_crossings_removed": 2
+}

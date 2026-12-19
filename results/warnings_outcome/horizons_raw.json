@@ -1,0 +1,8 @@
+{
+ "rule": "highest F1 on dev, ties to the shorter horizon",
+ "horizon_s": {
+  "CA + stop": 0.5,
+  "CV (0.5 s)": 1.0,
+  "GRU + neighbours": 1.0
+ }
+}
