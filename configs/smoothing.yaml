@@ -1,0 +1,13 @@
+# Causal smoothing of the raw positions: the estimate at "now" uses only detections at "now" and before.
+# FLUID's published positions use a centred filter (0.4 s of future), see notebooks/05_leakage_checks.ipynb.
+# Code: src/data/smoothing.py; choice and effect: notebooks/10_causal_smoothing.ipynb.
+
+# Rule fixed before the comparison: the filter with the lowest ADE up to 3 s of constant acceleration with
+# stop (the reference physics, its velocity and acceleration periods chosen again for every filter), on moving
+# motor vehicles of the validation set. The target is always the published future, as in notebook 05.
+candidates:
+  sg:     {length: [5, 7, 9, 13], order: [1, 2]}                                   # one-sided Savitzky-Golay
+  holt:   {alpha: [0.3, 0.4, 0.5, 0.6, 0.7], beta: [0.02, 0.05, 0.1, 0.15, 0.3, 0.5]}  # level and trend
+  kalman: {meas_std_m: [0.03, 0.05, 0.1], accel_std_mps2: [1, 2, 4, 8]}              # constant velocity
+
+warning_horizon_s: 2.5   # fixed horizon for comparing position sources in the warnings (the TI operating point)
