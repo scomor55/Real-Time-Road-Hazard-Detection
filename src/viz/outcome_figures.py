@@ -77,8 +77,8 @@ def early_curve(results: Path, lang: str = "en", part: str = "fidrt", level: flo
         inside = fine[(_family(fine) == name) & (fine["false_alarms_per_h"] <= level)]      # longest horizon within the level
         alarms = inside.sort_values("horizon_s").groupby("method")["false_alarms_per_h"].last().mean()
         ax.plot(alarms, value[name], "o", ms=9, color=COLOUR[name], mec="white", mew=1.5, zorder=4)
-    for name, dy in ((GRU, 0.05), (CV, 0.05), (CA, -0.05)):
-        ax.text(level * 0.9, value[name] + dy, f"{100 * value[name]:.0f} %", ha="right", va="center", fontsize=11, fontweight="bold", color=COLOUR[name])
+    for name, x, dy, side in ((GRU, 0.9, 0.05, "right"), (CV, 0.9, 0.05, "right"), (CA, 1.06, -0.03, "left")):
+        ax.text(level * x, value[name] + dy, f"{100 * value[name]:.0f} %", ha=side, va="center", fontsize=11, fontweight="bold", color=COLOUR[name])
     ax.set_xscale("log")
     ax.set_xlim(30, 3000)
     ax.set_ylim(0, 0.8)

@@ -1,6 +1,6 @@
-# Problem definition (draft)
+# Problem definition
 
-*Status: draft of 5.12.2026. Numbers marked "so far" come from the current notebooks and will be updated with the final results.*
+*Written on 5.12.2026, before the models. The questions and goals are unchanged; the results and answers were added on 20.12.2026.*
 
 ## Motivation
 
@@ -28,14 +28,21 @@ From the last 2 seconds of drone trajectories at a signalized intersection, pred
 
 ## Measurable goals
 
-| Goal | Measure | Baseline so far (test A, TI recording 2) |
-|---|---|---|
-| The learned model predicts better than physics | Average error up to 3 s (ADE) on moving motor vehicles, with bootstrap confidence intervals; miss rate (error above 2 m) at 3 s | Constant velocity 1.58 m, constant acceleration 1.57 m, constant acceleration with stop 1.25 m; miss rate at 3 s 73 %, 67 % and 53 %. Test B (FIDRT): 1.56, 1.25 and 1.07 m |
-| Context helps where it should | Error for vehicles starting from rest and for turning vehicles, with and without signal state and neighbours | to be measured |
-| Warnings come early enough | Share of conflicts warned at least 2 s before they start, and median lead time | Constant velocity: median lead under 1 s, no conflict warned 2 s ahead |
-| Warnings are usable | False alarms per hour at the same share of detected conflicts | Constant velocity: 8–9 of 13 warnable conflicts at 23–50 false alarms per hour |
+| Goal | Measure | Physics (baseline) | Result |
+|---|---|---|---|
+| The learned model predicts better than physics | Average error up to 3 s (ADE) on moving motor vehicles, with bootstrap confidence intervals; miss rate (error above 2 m) at 3 s | Test A: constant velocity 1.58 m, constant acceleration with stop 1.25 m; miss rate 73 % and 53 %. Test B (FIDRT): 1.56 and 1.07 m | **Met.** Test A 0.88 m (−29 %), test B 0.81 m (−24 %); miss rate 41 % and 42 % |
+| Context helps where it should | Error with and without signal state and neighbours | GRU without context: 0.95 m on test A, 0.86 m on test B | **Neighbours: met**, 0.88 and 0.81 m, the largest single step. **Signal: partly**, better on test A (0.86 m), worse on test B (0.83 m) |
+| Warnings come early enough | Share of conflicts warned in advance, and lead time | FIDRT, at most 200 false alarms per hour: 19 % (constant velocity) and 14 % (constant acceleration with stop) warned at least 1 s ahead | **Better, but not enough:** 48 % at least 1 s ahead. The original goal of 2 s is not reached: the best horizon by F1 is 1 s (PET conflicts, notebook 14) |
+| Warnings are usable | False alarms per hour at the same share of detected conflicts | FIDRT, to warn 40 % of conflicts at least 1 s ahead: 579 and 562 per hour | **Better, but not met:** 136 per hour, still far too many for use |
 
 Every choice (model, settings, warning horizon) is made on the validation or development recordings; each test set is measured once.
+
+## Answers
+
+1. **Prediction.** The chosen model (GRU with attention over the 8 nearest neighbours) has a 29 % smaller error than the best physics on an unseen recording and 24 % smaller on an unseen intersection. Trained on one intersection only (FI), however, it was worse than physics on TI, where vehicles drive faster than anything in training.
+2. **Context.** Neighbours helped most of all. The signal state helped on the known intersection with a correct signal record and did not carry over to a new one.
+3. **Warning.** It depends on what counts as a conflict. By time-to-collision, which assumes constant velocity, the model warns worse than constant velocity. By what actually happened (two road users at the same spot within 2 s) it warns better than constant velocity on an unseen intersection, and earlier at the same number of false alarms. Its advantage over constant acceleration with stop is not shown by F1. No method is ready for use.
+4. **Data.** Usable after corrections: the velocity columns are wrong for part of the tracks, most annotated conflicts could not be confirmed, the published positions contain 0.4 s of future, and the signal record is shifted in some periods.
 
 ## Scope
 
@@ -50,14 +57,14 @@ Every choice (model, settings, warning horizon) is made on the validation or dev
 
 - Detection and tracking of road users in video (for example with YOLO): we start from trajectories.
 - Changing the signal plan, for example in a SUMO simulation.
-- A real-time demo application.
+- A real-time demo application. The time per frame was measured (notebook 12): a median of 5 ms of the available 100 ms, from given trajectories.
 
 ## Limitations known so far
 
 - **One city, one camera view.** All recordings come from intersections in one Chinese city [7]; behaviour and road layout in Bosnia and Herzegovina differ.
 - **Few conflicts.** After cleaning, the T-intersection has 13 conflicts with TTC < 1.5 s and 52 with TTC < 2.0 s. Differences of one or two events are not meaningful.
 - **Camera coverage.** About half of the conflicts happen right after one of the road users enters the view, so no method could warn about them with this camera.
-- **The reference is itself TTC-based.** Reference conflicts are defined with TTC on the actual trajectories; they have not been checked on video yet.
+- **Every definition of a conflict has a blind spot.** TTC extrapolates the current velocity. PET measures what happened after the drivers reacted, so a danger avoided by early braking is not counted. Neither was checked on video.
 - **Data problems.** FLUID's velocity columns are wrong for part of the tracks, boxes are larger than the vehicles, boxes are cut at the image border, and many annotated conflicts look like tracking errors. All of these are documented in [`data/README.md`](../data/README.md) and handled in the code.
 
 ## References

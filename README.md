@@ -8,7 +8,7 @@ The core of the project is a trajectory-prediction model that we develop and tra
 
 > Semester project for the course **Methods and Applications of Artificial Intelligence**.
 
-**Status:** 🚧 Final stage (submission 25.12.2026). Physics baselines, reference conflicts, a first warning prototype and the learned trajectory models are done; the chosen model was measured once on both test sets on 18 December (see [Results](#results)).
+**Status:** final stage (submission 25.12.2026). Trajectory models, the single test and the evaluation of the warnings are done (see [Results](#results)).
 
 ---
 
@@ -77,11 +77,31 @@ There are two test sets: **test A** is TI recording 2 (a known intersection, a r
 
 ![Where conflicts happen](results/conflicts/02_conflict_map.png)
 
-**Warning prototype (physics baselines, test recording).** A warning is raised when the footprints of two road users touch along their predicted trajectories within a horizon chosen on the development recordings.
-Constant velocity warns before 8–9 of the 13 conflicts that can be warned at all (TTC < 2.0 s), but with a median lead of under 1 s and 23–50 false alarms per hour; constant acceleration raises about 1,200 false alarms per hour.
-About half of all conflicts cannot be warned with this camera, because one road user enters the view just before the conflict.
+### Do better trajectories give better warnings?
 
-![Warning trade-off](results/warnings/01_warning_curve.png)
+Two measures, because they answer different questions.
+
+**1. Conflicts by time-to-collision (TTC), the measure we started with** (notebooks 04 and 11). A reference conflict is a moment when two road users would collide within 2 s if both kept their velocity; a warning is raised when the predicted footprints touch. By this measure the model is **worse** than constant velocity at the 2.5 s horizon: on test A it warns before 3 to 5 of 13 conflicts (constant velocity 8), on FIDRT before 71 to 86 of 437 (constant velocity 145). Both the reference and the rule are tied to constant velocity. Even the actual future used as a prediction finds only 15 of the 437, because nobody really collides.
+
+**2. Conflicts by what happened (post-encroachment time, PET)** (notebook 14, [`docs/warnings_outcome.md`](docs/warnings_outcome.md)). Two road users cross the same spot at most 2 s apart; a warning uses the same rule on the predicted paths. The definition, the horizon selection on FI and the primary result were committed before the numbers. Measured on FIDRT, an intersection the model has never seen, on the 195 conflicts (of 321) in which both road users were in view early enough:
+
+| FIDRT, horizon chosen on FI | Conflicts warned | Warnings that were right | F1 | False alarms per hour |
+|---|---|---|---|---|
+| Constant velocity | 53 % | 56 % | 0.55 | 115 |
+| Constant acceleration with stop | 65 % | 63 % | 0.64 | 102 |
+| **GRU + neighbours (mean of 3 seeds)** | **70 %** | **67 %** | **0.68** | **95** |
+
+- **Primary result:** F1 of the model minus constant velocity +0.14 (95 % interval +0.09 to +0.19). From raw positions, without the 0.4 s look-ahead, the advantage remains (+0.16, +0.12 to +0.21).
+- **Against constant acceleration with stop** the difference in F1 is not shown (+0.04, 0.00 to +0.08).
+- **Earlier warnings** (added after the results, descriptive): with at most 200 false alarms per hour the model warns 48 % of the conflicts at least 1 s ahead, constant velocity 19 % and constant acceleration with stop 14 %.
+
+![Earlier warnings](results/warnings_outcome/04_early.png)
+
+**None of the methods is a usable warning system yet.** One warning in three is false, the median lead time at the chosen horizon is 0.8 s, and 126 of the 321 conflicts could not be warned at all because a road user came into view too late. The two measures find mostly different events, so the second does not correct the first.
+
+### Is it real time?
+
+Yes, from given trajectories (notebook 12): smoothing, neighbours, model and conflict check together take a median of 5.1 ms per frame on test A on one CPU thread, with 100 ms available. With 100 road users in view the median is 27 ms. Detection and tracking in video are not included. A live system also needs smoothing that uses only the past (notebook 10).
 
 ## Choosing a model
 
@@ -116,7 +136,7 @@ The rules were written down before the experiments they apply to (the night of 9
 ```
 ├── configs/              # parameters (windows and split, baselines, models, conflict definition, warnings)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
-├── docs/                 # problem definition
+├── docs/                 # problem definition; how warnings are judged by their outcome
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
@@ -126,14 +146,17 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 06_all_intersections.ipynb  # TI, FI and FIDRT: overview, split with test B, baselines
 │   ├── 07_mlp.ipynb              # first learned model: MLP, coordinate frames, unseen intersection
 │   ├── 08_evaluation.ipynb       # errors by subgroup, bootstrap intervals
-│   └── 09_results.ipynb  # all experiments, the choice and the final test 
-(runs in Colab)
-│   └── 10_causal_smoothing.ipynb # smoothing that uses only the past, for a live system;
+│   ├── 09_results_for_reviewers.ipynb  # all experiments, the choice and the final test (runs in Colab)
+│   ├── 10_causal_smoothing.ipynb # smoothing that uses only the past, for a live system
+│   ├── 11_warnings_model.ipynb   # warnings from the chosen model on test A, TTC-based conflicts
+│   ├── 12_real_time.ipynb        # time per frame of the whole warning loop
+│   └── 14_warnings_outcome.ipynb # warnings judged by what happened (PET), FIDRT and test A
 ├── results/
 │   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary
 │   ├── final/            # the single test run: summary, paired differences, subgroups, settings with SHA-256
 │   ├── final_raw/        # the same with history from raw positions
-│   ├── final_models/     # weights of the chosen model (3 seeds) and its settings
+│   ├── final_models/     # weights of the chosen model and of its raw-history version (3 seeds each)
+│   ├── warnings_outcome/ # warnings by PET and by TTC on FIDRT and test A
 │   ├── experiment_log.csv  # every experiment with its conclusion
 │   └── ...               # figures and tables of the notebooks
 ├── scripts/
@@ -141,10 +164,11 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── train_model.py, run_experiments.py      # training (named experiments in configs/models.yaml)
 │   ├── compare_experiments.py                  # the selection rule
 │   ├── summarize_experiments.py                # all experiments next to the physics baselines
-│   └── evaluate_final.py                       # validation, and the tests once with --confirm-test
+│   ├── evaluate_final.py                       # validation, and the tests once with --confirm-test
+│   └── evaluate_warnings.py                    # warnings on FI (horizon), FIDRT and test A
 ├── src/
 │   ├── baselines/        # physics baselines
-│   ├── conflicts/        # TTC, conflict events, comparison with annotations, warnings
+│   ├── conflicts/        # TTC and PET conflicts, comparison with annotations, warnings, live loop
 │   ├── data/             # loading FLUID, windows and split, signal state, neighbours
 │   ├── evaluation/       # metrics, subgroups, bootstrap intervals, saving predictions
 │   ├── models/           # coordinate frames, MLP, sequence models and attention over neighbours
@@ -180,9 +204,10 @@ pip install -r requirements.txt
    python -m scripts.summarize_experiments        # results/experiments/summary.csv
    python -m scripts.compare_experiments --reference gru --experiments gru_neighbours
    python -m scripts.evaluate_final --experiments ... --chosen ... --confirm-test   # once
+   python -m scripts.evaluate_warnings --part dev && python -m scripts.evaluate_warnings --part test_a fidrt   # warnings (+ --history raw, --equal-alarms)
    ```
    The arguments of the final evaluation are in `results/final/settings.json` (experiments, chosen model, code commit, SHA-256 of the weights). In a clone the test command refuses to run, because `results/final/` already records the single test.
-5. **Without training:** `notebooks/09_results_for_reviewers.ipynb` downloads the data, rebuilds the windows and recomputes the chosen model's test numbers from its committed weights in `results/final_models/` (Colab: Runtime → Run all; it reads the `main` branch). The other finalists and the raw-history models need training to be recomputed.
+5. **Without training:** `notebooks/09_results_for_reviewers.ipynb` downloads the data, rebuilds the windows and recomputes the chosen model's test numbers from its committed weights in `results/final_models/` (Colab: Runtime → Run all; it reads the `main` branch). The weights of the raw-history version are in the same folder; the other finalists need training to be recomputed.
 
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 
@@ -198,10 +223,6 @@ Research questions, measurable goals, scope and limitations: [`docs/problem_defi
 | Denan Poturak | Data and evaluation |
 | Hamza Hrnjić | Conflicts and warnings, visualisations, poster |
 | Safet Čomor | Problem definition, code and documentation |
-
-## Use of AI tools
-
-Parts of the code, documentation and analysis were developed with the help of an AI assistant (Claude, Anthropic). The team ran and reviewed every result in this repository.
 
 ## References
 
