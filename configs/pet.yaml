@@ -15,3 +15,4 @@ useful_lead_s: 1.0             # share of conflicts warned at least this long be
 
 bootstrap_block_s: 60          # resampling unit for intervals, as in the trajectory evaluation
 sensitivity_pet_event_s: [1.0, 1.5, 3.0]   # reported next to the main threshold, never chosen
+fixed_horizon_s: 3.0           # secondary comparison at the same horizon for every method (added before the tests)

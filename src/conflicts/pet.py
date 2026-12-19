@@ -35,6 +35,7 @@ class PetConfig:
     useful_lead_s: float = 1.0
     bootstrap_block_s: float = 60.0
     sensitivity_pet_event_s: tuple[float, ...] = (1.0, 1.5, 3.0)
+    fixed_horizon_s: float = 3.0
     fps: int = 10
 
     @classmethod

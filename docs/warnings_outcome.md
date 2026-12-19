@@ -35,3 +35,12 @@ All parameters are in `configs/pet.yaml`.
 - **The old measure on FIDRT:** the TTC-based evaluation of notebook 11 is repeated there without any change (2.5 s horizon and all horizons), because 13 conflicts on test A are too few.
 - **Sensitivity:** the conflict threshold at 1.0, 1.5 and 3.0 s. Reported, not chosen.
 - Whatever comes out is reported, also if the model is worse again.
+
+## Added after the development part, before FIDRT and test A were computed
+
+*19 December 2026.* The development part (392 conflicts) showed two things that the protocol above does not cover. The definition,
+the choice of the horizon and the primary result stay as written; these are additional, secondary measurements.
+
+1. **A fixed horizon of 3 s.** The highest F1 is reached at very short horizons (0.5 s for the physics, 1.0 s for the model), where a warning is hardly early. The same comparison is therefore also made at 3 s for every method.
+2. **Raw positions.** The published positions carry about 0.4 s of future (notebook 05), which matters much more for a warning 1 s ahead than for an average error over 3 s. Everything is repeated with the history and the neighbours from raw detections, with the weights trained on raw history (`gru_neighbours_raw`, README rule 13). The conflicts themselves, the road users taking part and their footprints stay the same; the horizon is chosen again on the development part with the same rule.
+3. **A check of the two rules.** The actual future is used as if it were a prediction. It must find nearly all conflicts with the PET rule, and nearly none with the rule of touching footprints. It is a check of the measure, not a method.
