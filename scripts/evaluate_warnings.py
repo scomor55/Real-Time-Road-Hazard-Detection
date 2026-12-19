@@ -6,6 +6,7 @@ Usage (from the repository root, FLUID_DIR as for the other scripts):
     python -m scripts.evaluate_warnings --part dev            # predicts and chooses the horizon of every method
     python -m scripts.evaluate_warnings --part test_a fidrt   # needs the chosen horizons (horizons.json)
     python -m scripts.evaluate_warnings --history raw --part dev test_a fidrt   # the same from raw positions
+    python -m scripts.evaluate_warnings --part test_a fidrt --equal-alarms      # methods at equal false alarms
 
 Predicted conflicts are kept in data/processed/warnings/ (one file per recording
 and method, reused when present), results in results/warnings_outcome/.
@@ -43,6 +44,8 @@ SEEDS = ["seed0", "seed1", "seed2"]
 CV, CA = "CV (0.5 s)", "CA + stop"
 METHODS = [CV, CA] + [f"GRU + neighbours, {s}" for s in SEEDS]
 EXACT = "actual future (check)"                     # not a method: shows what each warning rule can find at best
+ALARM_LEVELS = (100, 200, 400, 800)                 # false alarms per hour for the comparison at equal alarms
+FINE_HORIZONS = np.round(np.arange(0.2, 4.95, 0.1), 1)
 TTC_HORIZON = 2.5                                   # operating point of notebooks 04 and 11
 
 WCFG = WarningConfig.from_dict(yaml.safe_load((ROOT / "configs" / "warnings.yaml").read_text(encoding="utf-8")))
@@ -264,11 +267,42 @@ def compare(part: str, refs: list[dict], horizon: dict, pet_s: float, history: s
     return rows, diffs
 
 
+def equal_alarms(part: str, refs: list[dict], history: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The methods at the same number of false alarms (added after the results, see docs/warnings_outcome.md).
+
+    For every level of false alarms per hour each method gets its longest
+    horizon (0.1 s grid) that stays within it. Returns the fine curves and the
+    model minus each physics method at those horizons, with block intervals.
+    """
+    runs = {(m, h): evaluate_pet(part, refs, m, h, PCFG.pet_event_s, history) for m in METHODS for h in FINE_HORIZONS}
+    fine = pd.DataFrame([row for _, row in runs.values()])
+    out = []
+    for level in ALARM_LEVELS:
+        pick = {}
+        for m in METHODS:
+            inside = fine[(fine["method"] == m) & (fine["false_alarms_per_h"] <= level)]
+            if len(inside):
+                pick[m] = float(inside["horizon_s"].max())
+        if len(pick) < len(METHODS):
+            continue
+        rows = fine.set_index(["method", "horizon_s"])
+        for reference_name in (CV, CA):
+            gru = [m for m in METHODS if m.startswith("GRU")]
+            d = bootstrap_difference([runs[(m, pick[m])][0] for m in gru], runs[(reference_name, pick[reference_name])][0], all_blocks(refs))
+            for score, r in d.iterrows():
+                out.append({"alarms_per_h": level, "reference": reference_name, "score": score,
+                            "model": np.mean([rows.loc[(m, pick[m]), score] for m in gru]),
+                            "physics": rows.loc[(reference_name, pick[reference_name]), score], **r.to_dict(),
+                            "model_horizon_s": np.mean([pick[m] for m in gru]), "physics_horizon_s": pick[reference_name]})
+    return fine, pd.DataFrame(out)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--part", nargs="+", choices=["dev", "test_a", "fidrt"], required=True)
     parser.add_argument("--history", choices=["smoothed", "raw"], default="smoothed")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--equal-alarms", action="store_true", help="only the comparison at equal false alarms (tests)")
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     tag = "" if args.history == "smoothed" else "_raw"
@@ -277,6 +311,12 @@ def main() -> None:
         if part != "dev" and not chosen_path.exists():
             parser.error("the horizons are chosen on dev first: --part dev")
         refs = compute(part, args.workers, args.history)
+        if args.equal_alarms:
+            fine, at_level = equal_alarms(part, refs, args.history)
+            fine.to_csv(OUT / f"{part}_pet_curve_fine{tag}.csv", index=False, float_format="%.4f")
+            at_level.to_csv(OUT / f"{part}_equal_alarms{tag}.csv", index=False, float_format="%.4f")
+            print(at_level[at_level["score"].isin(["f1", "recall", "useful_recall"])].round(3).to_string())
+            continue
         if not tag:
             info = describe(part, refs)
             print(json.dumps(info, indent=1))
