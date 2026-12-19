@@ -15,12 +15,11 @@ The core of the project is a trajectory-prediction model that we develop and tra
 ## How it works
 
 ```
-Trajectories (FLUID, 10 Hz, metres)
-  → windows: last 2 s of each road user
-  → predictor: constant velocity | constant acceleration | learned model (MLP → GRU → + signal state → + neighbours)
-  → predicted trajectories, 5 s ahead
-  → TTC between road users along the predicted trajectories
-  → warning, evaluated against reference conflicts (TTC < 1.5 s)
+![Pipeline](results/diagrams/pipeline.png)
+
+At every moment, each road user's last 2 s of movement go into a predictor, which returns its positions for the next 5 s.
+The footprints of every pair are moved along the predicted trajectories; a warning is raised when they would touch within the warning horizon.
+Predictions are evaluated against the actual future, and warnings against reference conflicts computed from the actual trajectories.
 ```
 
 ## Data
@@ -114,6 +113,8 @@ The rules were written down before the experiments they apply to (the night of 9
 ## Repository structure
 
 ```
+
+├── .github/workflows/    # the tests run on GitHub for every push and pull request
 ├── configs/              # parameters (windows and split, baselines, models, conflict definition, warnings)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
 ├── docs/                 # problem definition
@@ -141,6 +142,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── train_model.py, run_experiments.py      # training (named experiments in configs/models.yaml)
 │   ├── compare_experiments.py                  # the selection rule
 │   ├── summarize_experiments.py                # all experiments next to the physics baselines
+results/diagrams/pipeline.png
 │   └── evaluate_final.py                       # validation, and the tests once with --confirm-test
 ├── src/
 │   ├── baselines/        # physics baselines
@@ -151,7 +153,6 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── training/         # model inputs, training loop, early stopping, checkpoints
 │   └── viz/              # shared chart style, block diagram of a model
 ├── tests/                # checks on cases with a known answer
-├── CONTRIBUTING.md       # how we work: branches, pull requests, shared formats
 └── requirements.txt
 ```
 

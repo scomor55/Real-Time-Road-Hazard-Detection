@@ -34,3 +34,6 @@ def save(fig, folder: Path, name: str) -> Path:
     path = folder / f"{name}.png"
     fig.savefig(path)
     return path
+
+# Status colour for warnings (reserved: never used for a data series); always shown with a text label
+WARNING_RED = "#d93a3a"
