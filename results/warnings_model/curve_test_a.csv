@@ -1,0 +1,51 @@
+method,horizon_s,detected,of,median_lead_s,warned_2s_ahead,warnings,false_alarms_per_h,family
+CV (0.5 s),0.5,0,13,,0,1,2.275025278058645,CV (0.5 s)
+CV (0.5 s),1.0,0,13,,0,5,4.55005055611729,CV (0.5 s)
+CV (0.5 s),1.5,0,13,,0,12,9.10010111223458,CV (0.5 s)
+CV (0.5 s),2.0,4,13,0.2,0,27,11.375126390293225,CV (0.5 s)
+CV (0.5 s),2.5,8,13,0.75,0,48,22.75025278058645,CV (0.5 s)
+CV (0.5 s),3.0,9,13,1.1,0,73,47.77553083923154,CV (0.5 s)
+CV (0.5 s),3.5,9,13,1.1,1,90,84.17593528816987,CV (0.5 s)
+CV (0.5 s),4.0,10,13,1.5,3,114,134.22649140546005,CV (0.5 s)
+CV (0.5 s),4.5,10,13,1.5,4,138,188.82709807886752,CV (0.5 s)
+CV (0.5 s),5.0,10,13,1.7999999999999998,4,159,236.60262891809907,CV (0.5 s)
+CA + stop,0.5,0,13,,0,1,2.275025278058645,CA + stop
+CA + stop,1.0,0,13,,0,10,20.475227502527805,CA + stop
+CA + stop,1.5,0,13,,0,24,40.95045500505561,CA + stop
+CA + stop,2.0,2,13,0.45,0,50,70.52578361981799,CA + stop
+CA + stop,2.5,6,13,0.45,0,83,131.9514661274014,CA + stop
+CA + stop,3.0,7,13,1.0,0,128,220.67745197168855,CA + stop
+CA + stop,3.5,9,13,0.7,0,193,352.62891809908996,CA + stop
+CA + stop,4.0,9,13,1.0,1,240,443.62992922143576,CA + stop
+CA + stop,4.5,9,13,1.0,1,315,602.8816986855409,CA + stop
+CA + stop,5.0,9,13,1.0,2,377,739.3832153690596,CA + stop
+"GRU + neighbours, seed0",0.5,0,13,,0,3,6.8250758341759346,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",1.0,0,13,,0,12,25.025278058645092,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",1.5,0,13,,0,24,47.77553083923154,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",2.0,1,13,0.3,0,39,75.07583417593528,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",2.5,5,13,0.5,0,55,104.65116279069767,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",3.0,5,13,0.8,0,68,127.40141557128412,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",3.5,5,13,1.1,0,95,177.4519716885743,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",4.0,7,13,1.1,1,135,259.3528816986855,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",4.5,7,13,2.1,4,163,320.7785642062689,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed0",5.0,7,13,2.9,4,193,384.479271991911,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",0.5,0,13,,0,1,2.275025278058645,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",1.0,0,13,,0,6,11.375126390293225,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",1.5,0,13,,0,16,31.85035389282103,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",2.0,1,13,0.1,0,30,59.15065722952477,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",2.5,3,13,0.2,0,42,81.90091001011122,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",3.0,4,13,0.45,0,54,106.92618806875632,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",3.5,5,13,0.8,0,82,154.70171890798787,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",4.0,5,13,1.3,0,102,193.37714863498482,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",4.5,5,13,1.6,0,140,273.0030333670374,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed1",5.0,6,13,1.3,0,167,334.4287158746208,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",0.5,0,13,,0,3,6.8250758341759346,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",1.0,0,13,,0,7,13.650151668351869,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",1.5,0,13,,0,23,45.5005055611729,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",2.0,1,13,0.1,0,34,68.25075834175935,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",2.5,3,13,0.2,0,47,88.72598584428715,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",3.0,5,13,0.4,0,61,118.30131445904954,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",3.5,5,13,0.7,0,78,152.42669362992922,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",4.0,6,13,0.9,1,100,193.37714863498482,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",4.5,6,13,1.3,1,135,254.80283114256824,GRU + neighbours (3 seeds)
+"GRU + neighbours, seed2",5.0,6,13,1.85,3,166,323.0535894843276,GRU + neighbours (3 seeds)
