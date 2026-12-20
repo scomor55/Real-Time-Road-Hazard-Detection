@@ -1,0 +1,5 @@
+predictor,hold,hold_s,flagged_at_s,pedestrian_across_s,closest_gap_m,car_enters_s
+constant velocity,off,0.0,13.0,21.9,-0.65,20.5
+constant velocity,on,4.1,13.0,21.9,6.09,23.3
+chosen model,off,0.0,13.0,21.9,-0.65,20.5
+chosen model,on,4.1,13.0,21.9,6.09,23.3

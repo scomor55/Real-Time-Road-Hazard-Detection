@@ -1,0 +1,13 @@
+scenario,predictor,hold,hold_s,runner_enters_s,flagged_before_line_s,closest_gap_m,cross_car_enters_s
+A: Red-light runner,constant velocity,off,0.0,9.6,5.0,-1.47,9.0
+A: Red-light runner,constant velocity,on,5.0,9.6,5.0,28.68,14.6
+A: Red-light runner,chosen model,off,0.0,9.6,5.1,-1.47,9.0
+A: Red-light runner,chosen model,on,5.0,9.6,5.1,28.68,14.6
+B: Normal braking for yellow,constant velocity,off,0.0,,,5.88,9.0
+B: Normal braking for yellow,constant velocity,on,5.0,,,46.71,14.6
+B: Normal braking for yellow,chosen model,off,0.0,,,5.88,9.0
+B: Normal braking for yellow,chosen model,on,2.7,,,16.02,10.9
+"C: Dilemma zone: goes on yellow, enters just after red",constant velocity,off,0.0,7.3,3.3,14.22,9.0
+"C: Dilemma zone: goes on yellow, enters just after red",constant velocity,on,3.6,7.3,3.3,29.7,11.9
+"C: Dilemma zone: goes on yellow, enters just after red",chosen model,off,0.0,7.3,3.3,14.22,9.0
+"C: Dilemma zone: goes on yellow, enters just after red",chosen model,on,3.6,7.3,3.3,29.7,11.9
