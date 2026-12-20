@@ -65,7 +65,7 @@ There are two test sets: **test A** is TI recording 2 (a known intersection, a r
 | Learning rate halved on plateau | 0.787 ± 0.001 m | recipe for all later models |
 | + signal state, + neighbours as a flat list | 0.771 / 0.758 m | both help on validation (the flat list does not hold up on the tests) |
 | GRU over the history (LSTM, CNN: same or worse) | 0.761 ± 0.001 m | reading in order helps |
-| **GRU + attention over the 8 nearest neighbours** | **0.610 ± 0.002 m** | largest step; checked for leakage by an independent review |
+| **GRU + attention over the 8 nearest neighbours** | **0.610 ± 0.002 m** | largest step; with the neighbours taken away the same weights give 0.89 m, with the neighbours of a random other window 0.97 m (`results/neighbour_check/`) |
 | + signal / + dropout / lower learning rate / three futures | 0.609 / 0.608 / 0.614 / 0.637 m | none recognised better |
 
 **Unseen intersection.** Trained on FI only and measured on TI, every learned model is worse than CA + stop (GRU + neighbours 1.437 ± 0.154 m, GRU 1.378 m, MLP + neighbours 1.543 m, CA + stop 1.224 m). The chosen family passes the check written before the run only because its seeds spread widely; on the TI windows of the train part, reported by rule 8, the difference is +0.306 m (interval +0.20 to +0.43 m), more than twice the spread, so there it would not pass. A descriptive analysis after the result points to speed: at FI only 0.1 % of moving vehicle windows are faster than 12 m/s, at TI 12.8 %, and for vehicles going straight above 12 m/s the models trained on FI predict about 37 m in 3 s where the vehicles drive 44 m. The chosen model is trained on TI and FI; test B shows how it does on a new intersection.
@@ -89,8 +89,8 @@ Two measures, because they answer different questions.
 | **GRU + neighbours (mean of 3 seeds)** | **70 %** | **67 %** | **0.68** | **95** |
 
 - **Primary result:** F1 of the model minus constant velocity +0.14 (95 % interval +0.09 to +0.19). From raw positions, without the 0.4 s look-ahead, the advantage remains (+0.16, +0.12 to +0.21).
-- **Against constant acceleration with stop** the difference in F1 is not shown (+0.04, 0.00 to +0.08).
-- **Earlier warnings** (added after the results, descriptive): with at most 200 false alarms per hour the model warns 48 % of the conflicts at least 1 s ahead, constant velocity 19 % and constant acceleration with stop 14 %.
+- **Against constant acceleration with stop** an advantage in F1 is not shown (+0.04, −0.003 to +0.08; from raw positions +0.02, −0.03 to +0.06).
+- **Earlier warnings** (added after the results, descriptive): with at most 200 false alarms per hour the model warns 48 % of the conflicts at least 1 s ahead, constant velocity 19 % and constant acceleration with stop 14 %. Of the four alarm levels we computed (100, 200, 400, 800 per hour) the difference is largest at 200; at 400 it is 16 to 17 points. At the horizon chosen on FI (about 95 false alarms per hour) the shares are 26 %, 3 % and 6 %.
 
 ![Earlier warnings](results/warnings_outcome/04_early.png)
 
@@ -98,7 +98,7 @@ Two measures, because they answer different questions.
 
 ### Is it real time?
 
-Yes, from given trajectories (notebook 12): smoothing, neighbours, model and conflict check together take a median of 5.1 ms per frame on test A on one CPU thread, with 100 ms available. With 100 road users in view the median is 27 ms. Detection and tracking in video are not included. A live system also needs smoothing that uses only the past (notebook 10).
+Yes, from given trajectories (notebook 12): smoothing, neighbours, model and conflict check together take a median of 5.1 ms per frame on test A on one CPU thread, with 100 ms available. With 100 road users in view the median is 27 ms. The conflict check in this measurement is the first rule (touching footprints); the PET rule was not timed. Detection and tracking in video are not included. A live system also needs smoothing that uses only the past (notebook 10).
 
 ## Choosing a model
 
@@ -122,7 +122,7 @@ The rules were written down before the experiments they apply to (the night of 9
 13. **Raw history on the tests:** `gru_neighbours_raw` and `gru_raw`, plus `gru_neighbours` and `gru` given raw input although they were trained on smoothed positions (labelled as such). The physics settings are chosen again on the stop half of validation.
 14. **Sanity check first:** CA + stop must reproduce the physics results above (test A 1.25 m on 9,650 windows, test B 1.07 m on 41,962 windows). Both test sets were already used for the physics baselines, and test A also for the warning prototype, so "once" applies to the learned models. The SHA-256 of every finalist's weights is committed before the test and written into `results/final/settings.json`.
 
-*Added on 18 December at 00:05, before the result of the last candidate (`gru_nb_lr3e-4`) and before the test, after a fifth review:*
+*Added on 18 December at 00:05, before the result of the last candidate (`gru_nb_lr3e-4`) and before the test:*
 
 15. **Raw history if a recipe variant is chosen.** If the chosen model is `gru_nb_dropout` or `gru_nb_lr3e-4` (same architecture and inputs as `gru_neighbours`), the raw-history run stays as in rule 13 and the chosen model is added with raw input, labelled "trained smoothed". No new raw training.
 16. **Vehicles standing now.** "Starting from standstill" is defined by the future (the vehicle did start), so it favours a model that predicts starts too often. The final evaluation therefore also reports all motor vehicles that stand now (those that start and those that stay), and the signal hypothesis is read on both.
@@ -155,6 +155,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── final_raw/        # the same with history from raw positions
 │   ├── final_models/     # weights of the chosen model and of its raw-history version (3 seeds each)
 │   ├── warnings_outcome/ # warnings by PET and by TTC on FIDRT and test A
+│   ├── neighbour_check/  # the chosen model without neighbours and with wrong ones; where the attention goes
 │   ├── experiment_log.csv  # every experiment with its conclusion
 │   └── ...               # figures and tables of the notebooks
 ├── scripts/
@@ -163,7 +164,8 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── compare_experiments.py                  # the selection rule
 │   ├── summarize_experiments.py                # all experiments next to the physics baselines
 │   ├── evaluate_final.py                       # validation, and the tests once with --confirm-test
-│   └── evaluate_warnings.py                    # warnings on FI (horizon), FIDRT and test A
+│   ├── evaluate_warnings.py                    # warnings on FI (horizon), FIDRT and test A
+│   └── check_neighbours.py                     # does the chosen model use its neighbours (validation)
 ├── src/
 │   ├── baselines/        # physics baselines
 │   ├── conflicts/        # TTC and PET conflicts, comparison with annotations, warnings, live loop

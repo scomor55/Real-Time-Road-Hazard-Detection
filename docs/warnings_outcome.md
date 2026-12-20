@@ -47,11 +47,11 @@ the choice of the horizon and the primary result stay as written; these are addi
 
 ## Added after the results were known
 
-*19 December 2026, after an independent review recomputed the conflicts and the counts with its own code (no differences) and checked the inputs for information from the future (none).*
+*19 December 2026. Before this was written, the conflicts and the counts were recomputed with separately written code (no differences), and the inputs were checked for information from the future (none).*
 
 **Not stated above, and applied to every method alike:** a conflict counts only if a warning was possible at all, that is if both road users had 2 s of history before it (the rule of notebooks 04 and 11). On FIDRT this leaves 195 of 321 conflicts; in the others somebody entered the view too late.
 
-**Comparison at equal false alarms (post hoc).** The comparison at a fixed 3 s is not a fair one against constant acceleration with stop, which raises 2,350 false alarms per hour there against 874 of the model. `--equal-alarms` gives every method its longest horizon within the same number of false alarms per hour. This is the measure already named in `docs/problem_definition.md` ("false alarms per hour at the same share of detected conflicts"), but the levels were chosen after the results, so it is descriptive.
+**Comparison at equal false alarms (post hoc).** The comparison at a fixed 3 s is not a fair one against constant acceleration with stop, which raises 2,350 false alarms per hour there against 874 of the model. `--equal-alarms` gives every method its longest horizon within the same number of false alarms per hour. This is the measure already named in `docs/problem_definition.md` ("false alarms per hour at the same share of detected conflicts"), but the levels were chosen after the results, so it is descriptive. Of the four levels computed (100, 200, 400, 800 per hour) the advantage in the share warned at least 1 s ahead is largest at 200.
 
 **How the results may be read**
 

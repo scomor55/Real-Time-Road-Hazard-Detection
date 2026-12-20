@@ -1,4 +1,4 @@
-"""Saving and loading predictions in the shared format (see CONTRIBUTING.md)."""
+"""Saving and loading predictions in the format shared by the team."""
 
 from __future__ import annotations
 
