@@ -1,0 +1,4 @@
+intersection,"in view, median","in view, 95th pct","in view, max","moving, median","moving, max"
+TI,9.0,17.0,32,4.0,29
+FI,40.0,59.0,80,21.0,65
+FIDRT,46.0,65.0,82,22.0,53

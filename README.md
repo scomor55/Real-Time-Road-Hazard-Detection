@@ -148,6 +148,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 10_causal_smoothing.ipynb # smoothing that uses only the past, for a live system
 │   ├── 11_warnings_model.ipynb   # warnings from the chosen model on test A, TTC-based conflicts
 │   ├── 12_real_time.ipynb        # time per frame of the whole warning loop
+│   ├── 14_data_overview.ipynb    # the three intersections side by side: who, how fast, how busy, how reliable
 │   └── 15_warnings_outcome.ipynb # warnings judged by what happened (PET), FIDRT and test A
 ├── results/
 │   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary
