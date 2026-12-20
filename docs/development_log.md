@@ -31,8 +31,14 @@ How the project developed, what was decided when, and what we got wrong and corr
 - **Warnings from the chosen model** (`notebooks/11_warnings_model.ipynb`): fewer reference conflicts warned than with constant velocity, but 80 % of the model's warnings concern pairs that really came within 2 m, against 40 %.
 - **Real time** (`notebooks/12_real_time.ipynb`): the whole loop frame by frame, 5 ms median per frame; the pair check was made about 3 times faster with the same result.
 - **Animation** (`notebooks/13_animation.ipynb`): two real scenes that show why the model and the TTC reference disagree.
-- **Warnings judged by what happened** (`docs/warnings_outcome.md`, `notebooks/15_warnings_outcome.ipynb`): a second measure, PET of at most 2 s, written down before its numbers and after notebook 11. On FIDRT the model is better than constant velocity (F1 0.68 against 0.55); better than constant acceleration with stop (0.64) is not shown. The TTC-based evaluation repeated on FIDRT gives the same picture as test A: 71–86 of 437 conflicts warned, constant velocity 145.
+- **Warnings judged by what happened** (`docs/warnings_outcome.md`, `notebooks/16_warnings_outcome.ipynb`): a second measure, PET of at most 2 s, written down before its numbers and after notebook 11. On FIDRT the model is better than constant velocity (F1 0.68 against 0.55); better than constant acceleration with stop (0.64) is not shown. The TTC-based evaluation repeated on FIDRT gives the same picture as test A: 71–86 of 437 conflicts warned, constant velocity 145.
 - **Documentation**: pipeline diagram, tests on GitHub Actions, final problem definition, related work, poster draft.
+
+## Phase 5 – from a warning to an action (20 December)
+
+- The plan of October had three layers: conflicts, prediction, and an action of the intersection on a prediction ("extend the red for the conflicting direction"). The first draft of the problem definition had moved signal changes out of scope; on 20 December the team brought the action layer back.
+- **Simulator on the TI layout** (`src/simulation/`, `notebooks/15_signal_simulation.ipynb`): lanes, stop lines and the signal plan measured from the TI development recordings; vehicles with the Intelligent Driver Model; the live loop of notebook 12 as the "camera"; an all-red hold while a red-light runner is predicted.
+- **Test cases of our own** instead of the recordings used for training and testing: a red-light runner, a driver braking for yellow, a dilemma-zone entry, and ten minutes of ordinary traffic. The hold turns a collision into a 28.7 m gap; in ordinary traffic the model holds for nothing 91 s per hour, constant velocity 221 s.
 
 ## Corrections
 

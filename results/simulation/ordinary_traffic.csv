@@ -1,0 +1,7 @@
+seed,predictor,vehicles,entered on red,of them flagged,holds,hold time (s)
+0,constant velocity,179,0,0,8,39.5
+0,chosen model,180,0,0,4,11.0
+1,constant velocity,200,0,0,6,30.0
+1,chosen model,207,0,0,4,12.5
+2,constant velocity,231,0,0,9,40.9
+2,chosen model,235,1,1,7,21.9
