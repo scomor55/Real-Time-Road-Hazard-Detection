@@ -1,6 +1,6 @@
 # Problem definition
 
-*Written on 5.12.2026, before the models. The questions and goals are unchanged; the results and answers were added on 19.12.2026.*
+*Final version of 19.12.2026. First draft 5.12.2026; the goals and the scope were fixed then, the results were filled in after the single test on 18 December. The second measure of the warnings (post-encroachment time, PET) was added on 19 December.*
 
 ## Motivation
 
@@ -26,16 +26,23 @@ From the last 2 seconds of drone trajectories at a signalized intersection, pred
 3. **Warning.** Do warnings computed from predicted trajectories come earlier, or with fewer false alarms, than warnings from TTC in the current state?
 4. **Data.** How reliable are the trajectories and the conflict annotations of a public drone dataset for this task, and what has to be corrected before they can be used?
 
-## Measurable goals
+## Measurable goals and what was reached
 
-| Goal | Measure | Physics (baseline) | Result |
+All numbers are on moving motor vehicles unless stated; ADE = average position error over the first 3 s. Test A is TI recording 2, test B the FIDRT intersection, which no model saw in training. The chosen model is the GRU with attention over the 8 nearest road users.
+
+| Goal | Measure | Result | Reached? |
 |---|---|---|---|
-| The learned model predicts better than physics | Average error up to 3 s (ADE) on moving motor vehicles, with bootstrap confidence intervals; miss rate (error above 2 m) at 3 s | Test A: constant velocity 1.58 m, constant acceleration with stop 1.25 m; miss rate 73 % and 53 %. Test B (FIDRT): 1.56 and 1.07 m | **Met.** Test A 0.88 m (−29 %), test B 0.81 m (−24 %); miss rate 41 % and 42 % |
-| Context helps where it should | Error with and without signal state and neighbours | GRU without context: 0.95 m on test A, 0.86 m on test B | **Neighbours: met**, 0.88 and 0.81 m, the largest single step. **Signal: partly**, better on test A (0.86 m), worse on test B (0.83 m) |
-| Warnings come early enough | Share of conflicts warned in advance, and lead time | FIDRT, at most 200 false alarms per hour: 19 % (constant velocity) and 14 % (constant acceleration with stop) warned at least 1 s ahead | **Better, but not enough:** 48 % at least 1 s ahead. The original goal of 2 s is not reached: the best horizon by F1 is 1 s (PET conflicts, notebook 14) |
-| Warnings are usable | False alarms per hour at the same share of detected conflicts | FIDRT, to warn 40 % of conflicts at least 1 s ahead: 579 and 562 per hour | **Better, but not met:** 136 per hour, still far too many for use |
+| The learned model predicts better than physics | ADE with 95 % bootstrap intervals over 60 s blocks; miss rate (error above 2 m) at 3 s | Test A **0.880 m** against 1.246 m for constant acceleration with stop (−29 %), test B **0.811 m** against 1.071 m (−24 %); both intervals exclude 0. Miss rate at 3 s: 41 % against 53 % (A), 42 % against 53 % (B). Trained and measured on raw positions: −31 % and −23 % | Yes |
+| Context helps where it should | ADE with and without neighbours and signal state, by subgroup | **Neighbours:** the largest single gain, 0.761 → 0.610 m on validation. **Signal state:** no gain on validation (0.609 m), 0.017 m better on test A, worse on test B. Subgroups (test A / B, chosen model against constant acceleration with stop): starting from rest 0.99 / 0.66 m against 1.15 / 0.79 m; left turns 0.99 / 0.81 m against 1.45 / 1.15 m; two-wheelers 1.01 / 0.94 m against 1.69 / 1.25 m; pedestrians (test B) 0.55 m against 1.33 m | Neighbours yes, signal state no |
+| Warnings come early enough | Share of conflicts warned at least 2 s before they start, and median lead time | Constant velocity warns before 8 of 13 warnable conflicts on test A, median lead 0.75 s; the chosen model before 3–5 (3 seeds), median lead 0.2–0.5 s. No method warns 2 s ahead. **By PET on FIDRT**, with at most 200 false alarms per hour, the model warns 48 % of the conflicts at least 1 s ahead, constant velocity 19 % and constant acceleration with stop 14 % | No; by PET earlier than physics, but not 2 s |
+| Warnings are usable | False alarms per hour; share of warnings about pairs that really came close | At the 2.5 s horizon constant velocity raises 23 false alarms per hour, the model 82–105. But **80 %** of the model's warnings are about pairs that came within 2 m in the next 5 s, against 40 % for constant velocity. **By PET on FIDRT**, at the horizon chosen on FI, the model raises 95 false alarms per hour and warns 70 % of the conflicts, constant velocity 115 and 53 %, constant acceleration with stop 102 and 65 % | Better than constant velocity by PET, but still too many false alarms for use |
+| Fast enough for a live system | Time per frame of the whole loop, budget 100 ms at 10 frames per second | Median **5 ms**, slowest frame 40 ms on test A, one CPU thread; within budget up to 100 road users in view | Yes |
 
-Every choice (model, settings, warning horizon) is made on the validation or development recordings; each test set is measured once.
+**Why the warning goals were not reached.** The reference conflicts are moments when TTC *under constant velocity* falls below 2 s on the actual trajectories. Constant velocity predicts exactly those moments; the model predicts what the drivers actually did, and in many of these moments they braked normally behind a queue or turned away in time. The model's warnings are more often about pairs that really came close, so the result says as much about the reference as about the methods (`notebooks/11_warnings_model.ipynb`, `notebooks/13_animation.ipynb`).
+
+**The second measure.** For this reason the warnings were also judged by what actually happened: two road users cross the same spot at most 2 s apart (PET), with the same rule on the predicted paths. The definition was written before the numbers ([`warnings_outcome.md`](warnings_outcome.md), `notebooks/15_warnings_outcome.ipynb`). It stands next to the TTC-based result and does not replace it.
+
+Every choice (model, settings, warning horizon, filter) was made on validation or on the development recordings; the trajectory errors of the learned models were measured on each test set once. The warnings on the test sets were evaluated afterwards, with the same weights.
 
 ## Answers
 
@@ -50,22 +57,26 @@ Every choice (model, settings, warning horizon) is made on the validation or dev
 
 - Drone trajectories of all three FLUID intersections [7]: the T-intersection TI (3 recordings, 78 min, 1,515 road users), the four-leg intersection FI (8 recordings, 170 min, 14,824 road users) and the four-leg intersection with right-turn lanes FIDRT (3 recordings, 57 min, 4,521 road users). Models are trained on TI and FI; FIDRT is a second test set (test B) on an intersection the models never see.
 - Prediction at 10 Hz from 2 s of history to 5 s ahead, for all classes of road users.
-- Our own definition of reference conflicts on the trajectories, and the evaluation of warnings against it.
-- Models of increasing complexity: constant velocity, constant acceleration, MLP, GRU, GRU with signal state, GRU with neighbours.
+- Our own definitions of reference conflicts on the trajectories (TTC and PET), and the evaluation of warnings against them.
+- Models of increasing complexity: constant velocity, constant acceleration (with stop), MLP, GRU, LSTM, temporal CNN, models with signal state, models with the neighbours as a flat list or with attention.
+- The warning loop as a live system would run it: a smoothing filter that uses only the past, and the time per frame.
 
 **Out of scope (future work)**
 
 - Detection and tracking of road users in video (for example with YOLO): we start from trajectories.
 - Changing the signal plan, for example in a SUMO simulation.
-- A real-time demo application. The time per frame was measured (notebook 12): a median of 5 ms of the available 100 ms, from given trajectories.
+- Conflict definitions based on the reaction of the driver (hard braking, swerving), and a check of the conflicts on video.
 
-## Limitations known so far
+## Limitations
 
 - **One city, one camera view.** All recordings come from intersections in one Chinese city [7]; behaviour and road layout in Bosnia and Herzegovina differ.
-- **Few conflicts.** After cleaning, the T-intersection has 13 conflicts with TTC < 1.5 s and 52 with TTC < 2.0 s. Differences of one or two events are not meaningful.
+- **Few conflicts.** After cleaning, the test recording has 13 warnable conflicts at TTC < 2.0 s. Differences of one or two events are not meaningful. FIDRT has more: 437 by TTC and 195 by PET.
 - **Camera coverage.** About half of the conflicts happen right after one of the road users enters the view, so no method could warn about them with this camera.
-- **Every definition of a conflict has a blind spot.** TTC extrapolates the current velocity. PET measures what happened after the drivers reacted, so a danger avoided by early braking is not counted. Neither was checked on video.
-- **Data problems.** FLUID's velocity columns are wrong for part of the tracks, boxes are larger than the vehicles, boxes are cut at the image border, and many annotated conflicts look like tracking errors. All of these are documented in [`data/README.md`](../data/README.md) and handled in the code.
+- **The first reference is itself TTC-based** and was not checked on video. It counts normal braking in queues as conflicts, which favours constant velocity, and 3 of the 13 test conflicts involve a "car" with a 13.7–17.6 m box, a tracking error.
+- **PET has a blind spot too.** It measures what happened after the drivers reacted, so a danger avoided by early braking is not counted. It was not checked on video either.
+- **Smoothed positions.** FLUID's published positions are smoothed with a centred filter and contain 0.4 s of the future. The models were therefore also trained and measured on raw positions, and a live system smooths with a filter that uses only the past (`notebooks/10_causal_smoothing.ipynb`).
+- **New intersections.** Models trained on FI alone are worse than physics on TI; the chosen model is trained on TI and FI, and test B shows it does well on a third intersection, but one intersection is not a general proof.
+- **Data problems.** FLUID's velocity columns are wrong for part of the tracks, boxes are larger than the vehicles, boxes are cut at the image border, and only 10 of 69 annotated conflicts match a TTC event. All of these are documented in [`data/README.md`](../data/README.md) and handled in the code.
 
 ## References
 
@@ -76,3 +87,5 @@ Every choice (model, settings, warning horizon) is made on the validation or dev
 5. National Academies Press, report 22850, chapter on traffic conflicts and surrogate events (Swedish technique, serious conflicts at TTC < 1.5 s). https://www.nap.edu/read/22850/chapter/11 ; see also Laureshyn, A., Várhelyi, A. (2018). *The Swedish Traffic Conflict Technique: observer's manual.* Lund University. https://lup.lub.lu.se/search/files/51195704/TCT_Manual_2018.pdf
 6. Gettman, D., Head, L. (2003). *Surrogate Safety Measures From Traffic Simulation Models.* FHWA-RD-03-050. Federal Highway Administration. https://www.fhwa.dot.gov/publications/research/safety/03050/07.cfm
 7. Chen, Y., Wu, Z., Zheng, G., Wu, X., Xu, L., Tang, H., He, Z., Zeng, H. (2025). FLUID: A Fine-Grained Lightweight Urban Signalized-Intersection Dataset of Dense Conflict Trajectories. arXiv:2509.00497. Data: https://doi.org/10.6084/m9.figshare.29974954
+
+Related work and what is new in this project: [`related_work.md`](related_work.md).

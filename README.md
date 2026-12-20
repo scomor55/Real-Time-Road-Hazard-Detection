@@ -14,14 +14,11 @@ The core of the project is a trajectory-prediction model that we develop and tra
 
 ## How it works
 
-```
-Trajectories (FLUID, 10 Hz, metres)
-  → windows: last 2 s of each road user
-  → predictor: constant velocity | constant acceleration | learned model (MLP → GRU → + signal state → + neighbours)
-  → predicted trajectories, 5 s ahead
-  → TTC between road users along the predicted trajectories
-  → warning, evaluated against reference conflicts (TTC < 1.5 s)
-```
+![Pipeline](results/diagrams/pipeline.png)
+
+At every moment, each road user's last 2 s of movement go into a predictor, which returns its positions for the next 5 s.
+The footprints of every pair are moved along the predicted trajectories; a warning is raised when they would touch within the warning horizon.
+Predictions are evaluated against the actual future, and warnings against reference conflicts computed from the actual trajectories.
 
 ## Data
 
@@ -83,7 +80,7 @@ Two measures, because they answer different questions.
 
 **1. Conflicts by time-to-collision (TTC), the measure we started with** (notebooks 04 and 11). A reference conflict is a moment when two road users would collide within 2 s if both kept their velocity; a warning is raised when the predicted footprints touch. By this measure the model is **worse** than constant velocity at the 2.5 s horizon: on test A it warns before 3 to 5 of 13 conflicts (constant velocity 8), on FIDRT before 71 to 86 of 437 (constant velocity 145). Both the reference and the rule are tied to constant velocity. Even the actual future used as a prediction finds only 15 of the 437, because nobody really collides.
 
-**2. Conflicts by what happened (post-encroachment time, PET)** (notebook 14, [`docs/warnings_outcome.md`](docs/warnings_outcome.md)). Two road users cross the same spot at most 2 s apart; a warning uses the same rule on the predicted paths. The definition, the horizon selection on FI and the primary result were committed before the numbers. Measured on FIDRT, an intersection the model has never seen, on the 195 conflicts (of 321) in which both road users were in view early enough:
+**2. Conflicts by what happened (post-encroachment time, PET)** (notebook 15, [`docs/warnings_outcome.md`](docs/warnings_outcome.md)). Two road users cross the same spot at most 2 s apart; a warning uses the same rule on the predicted paths. The definition, the horizon selection on FI and the primary result were committed before the numbers. Measured on FIDRT, an intersection the model has never seen, on the 195 conflicts (of 321) in which both road users were in view early enough:
 
 | FIDRT, horizon chosen on FI | Conflicts warned | Warnings that were right | F1 | False alarms per hour |
 |---|---|---|---|---|
@@ -134,9 +131,10 @@ The rules were written down before the experiments they apply to (the night of 9
 ## Repository structure
 
 ```
+├── .github/workflows/    # the tests run on GitHub for every push and pull request
 ├── configs/              # parameters (windows and split, baselines, models, conflict definition, warnings)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
-├── docs/                 # problem definition; how warnings are judged by their outcome
+├── docs/                 # problem definition, related work, development log; how warnings are judged by their outcome
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
@@ -150,7 +148,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 10_causal_smoothing.ipynb # smoothing that uses only the past, for a live system
 │   ├── 11_warnings_model.ipynb   # warnings from the chosen model on test A, TTC-based conflicts
 │   ├── 12_real_time.ipynb        # time per frame of the whole warning loop
-│   └── 14_warnings_outcome.ipynb # warnings judged by what happened (PET), FIDRT and test A
+│   └── 15_warnings_outcome.ipynb # warnings judged by what happened (PET), FIDRT and test A
 ├── results/
 │   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary
 │   ├── final/            # the single test run: summary, paired differences, subgroups, settings with SHA-256
@@ -175,7 +173,6 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── training/         # model inputs, training loop, early stopping, checkpoints
 │   └── viz/              # shared chart style, block diagram of a model
 ├── tests/                # checks on cases with a known answer
-├── CONTRIBUTING.md       # how we work: branches, pull requests, shared formats
 └── requirements.txt
 ```
 
