@@ -1,6 +1,6 @@
 # Problem definition
 
-*Final version of 20.12.2026. First draft 5.12.2026; the goals and the scope were fixed then, the results were filled in after the single test on 18 December. On 20 December the action layer of the original plan (holding the signal on a predicted red-light runner, tested in simulation) was added.*
+*Final version of 20.12.2026. First draft 5.12.2026; the goals and the scope were fixed then, the results were filled in after the single test on 18 December. The second measure of the warnings (post-encroachment time, PET) was added on 19 December. On 20 December the action layer of the original plan (holding the signal on a predicted red-light runner, tested in simulation) was added.*
 
 ## Motivation
 
@@ -35,14 +35,23 @@ All numbers are on moving motor vehicles unless stated; ADE = average position e
 |---|---|---|---|
 | The learned model predicts better than physics | ADE with 95 % bootstrap intervals over 60 s blocks; miss rate (error above 2 m) at 3 s | Test A **0.880 m** against 1.246 m for constant acceleration with stop (−29 %), test B **0.811 m** against 1.071 m (−24 %); both intervals exclude 0. Miss rate at 3 s: 41 % against 53 % (A), 42 % against 53 % (B). Trained and measured on raw positions: −31 % and −23 % | Yes |
 | Context helps where it should | ADE with and without neighbours and signal state, by subgroup | **Neighbours:** the largest single gain, 0.761 → 0.610 m on validation. **Signal state:** no gain on validation (0.609 m), 0.017 m better on test A, worse on test B. Subgroups (test A / B, chosen model against constant acceleration with stop): starting from rest 0.99 / 0.66 m against 1.15 / 0.79 m; left turns 0.99 / 0.81 m against 1.45 / 1.15 m; two-wheelers 1.01 / 0.94 m against 1.69 / 1.25 m; pedestrians (test B) 0.55 m against 1.33 m | Neighbours yes, signal state no |
-| Warnings come early enough | Share of conflicts warned at least 2 s before they start, and median lead time | Constant velocity warns before 8 of 13 warnable conflicts on test A, median lead 0.75 s; the chosen model before 3–5 (3 seeds), median lead 0.2–0.5 s. No method warns 2 s ahead | No |
-| Warnings are usable | False alarms per hour; share of warnings about pairs that really came close | At the 2.5 s horizon constant velocity raises 23 false alarms per hour, the model 82–105. But **80 %** of the model's warnings are about pairs that came within 2 m in the next 5 s, against 40 % for constant velocity | Partly (see below) |
+| Warnings come early enough | Share of conflicts warned at least 2 s before they start, and median lead time | Constant velocity warns before 8 of 13 warnable conflicts on test A, median lead 0.75 s; the chosen model before 3–5 (3 seeds), median lead 0.2–0.5 s. No method warns 2 s ahead. **By PET on FIDRT**, with at most 200 false alarms per hour, the model warns 48 % of the conflicts at least 1 s ahead, constant velocity 19 % and constant acceleration with stop 14 % | No; by PET earlier than physics, but not 2 s |
+| Warnings are usable | False alarms per hour; share of warnings about pairs that really came close | At the 2.5 s horizon constant velocity raises 23 false alarms per hour, the model 82–105. But **80 %** of the model's warnings are about pairs that came within 2 m in the next 5 s, against 40 % for constant velocity. **By PET on FIDRT**, at the horizon chosen on FI, the model raises 95 false alarms per hour and warns 70 % of the conflicts, constant velocity 115 and 53 %, constant acceleration with stop 102 and 65 % | Better than constant velocity by PET, but still too many false alarms for use |
 | Fast enough for a live system | Time per frame of the whole loop, budget 100 ms at 10 frames per second | Median **5 ms**, slowest frame 40 ms on test A, one CPU thread; within budget up to 100 road users in view | Yes |
 | The intersection acts on a predicted red-light runner | In a simulator on the TI layout: the runner flagged before its stop line; closest gap to cross traffic with and without the hold; hold time per hour in ordinary traffic | Runner flagged **5.1 s** before the line; without the hold the cars collide, with it they stay 28.7 m apart. False holds in ordinary traffic: **91 s per hour** with the model against 221 s with constant velocity. A pedestrian still on the crossing when the cars get green is flagged 5 s before the green; without the hold the car hits them, with a 4.1 s hold it passes 6.1 m away | Yes, in simulation |
 
 **Why the warning goals were not reached.** The reference conflicts are moments when TTC *under constant velocity* falls below 2 s on the actual trajectories. Constant velocity predicts exactly those moments; the model predicts what the drivers actually did, and in many of these moments they braked normally behind a queue or turned away in time. The model's warnings are more often about pairs that really came close, so the result says as much about the reference as about the methods (`notebooks/11_warnings_model.ipynb`, `notebooks/13_animation.ipynb`).
 
-Every choice (model, settings, warning horizon, filter) was made on validation or on the development recordings; the learned models were measured on each test set once.
+**The second measure.** For this reason the warnings were also judged by what actually happened: two road users cross the same spot at most 2 s apart (PET), with the same rule on the predicted paths. The definition was written before the numbers ([`warnings_outcome.md`](warnings_outcome.md), `notebooks/16_warnings_outcome.ipynb`). It stands next to the TTC-based result and does not replace it.
+
+Every choice (model, settings, warning horizon, filter) was made on validation or on the development recordings; the trajectory errors of the learned models were measured on each test set once. The warnings on the test sets were evaluated afterwards, with the same weights.
+
+## Answers
+
+1. **Prediction.** The chosen model (GRU with attention over the 8 nearest neighbours) has a 29 % smaller error than the best physics on an unseen recording and 24 % smaller on an unseen intersection. Trained on one intersection only (FI), however, it was worse than physics on TI, where vehicles drive faster than anything in training.
+2. **Context.** Neighbours helped most of all. The signal state helped on the known intersection with a correct signal record and did not carry over to a new one.
+3. **Warning.** It depends on what counts as a conflict. By time-to-collision, which assumes constant velocity, the model warns worse than constant velocity. By what actually happened (two road users at the same spot within 2 s) it warns better than constant velocity on an unseen intersection, and earlier at the same number of false alarms. Its advantage over constant acceleration with stop is not shown by F1. No method is ready for use.
+4. **Data.** Usable after corrections: the velocity columns are wrong for part of the tracks, most annotated conflicts could not be confirmed, the published positions contain 0.4 s of future, and the signal record is shifted in some periods.
 
 ## Scope
 
@@ -50,7 +59,7 @@ Every choice (model, settings, warning horizon, filter) was made on validation o
 
 - Drone trajectories of all three FLUID intersections [7]: the T-intersection TI (3 recordings, 78 min, 1,515 road users), the four-leg intersection FI (8 recordings, 170 min, 14,824 road users) and the four-leg intersection with right-turn lanes FIDRT (3 recordings, 57 min, 4,521 road users). Models are trained on TI and FI; FIDRT is a second test set (test B) on an intersection the models never see.
 - Prediction at 10 Hz from 2 s of history to 5 s ahead, for all classes of road users.
-- Our own definition of reference conflicts on the trajectories, and the evaluation of warnings against it.
+- Our own definitions of reference conflicts on the trajectories (TTC and PET), and the evaluation of warnings against them.
 - Models of increasing complexity: constant velocity, constant acceleration (with stop), MLP, GRU, LSTM, temporal CNN, models with signal state, models with the neighbours as a flat list or with attention.
 - The warning loop as a live system would run it: a smoothing filter that uses only the past, and the time per frame.
 - One action of the intersection: an all-red hold on a predicted red-light runner, tested in a simulator built on the TI layout with test cases of our own (`notebooks/15_signal_simulation.ipynb`).
@@ -59,14 +68,15 @@ Every choice (model, settings, warning horizon, filter) was made on validation o
 
 - Detection and tracking of road users in video (for example with YOLO): we start from trajectories.
 - Re-timing the whole signal plan or learning it (for example with reinforcement learning in SUMO); the project only adds an all-red hold to the existing plan.
-- A conflict definition based on what actually happened (closest distance, hard braking) instead of TTC.
+- Conflict definitions based on the reaction of the driver (hard braking, swerving), and a check of the conflicts on video.
 
 ## Limitations
 
 - **One city, one camera view.** All recordings come from intersections in one Chinese city [7]; behaviour and road layout in Bosnia and Herzegovina differ.
-- **Few conflicts.** After cleaning, the test recording has 13 warnable conflicts at TTC < 2.0 s. Differences of one or two events are not meaningful.
+- **Few conflicts.** After cleaning, the test recording has 13 warnable conflicts at TTC < 2.0 s. Differences of one or two events are not meaningful. FIDRT has more: 437 by TTC and 195 by PET.
 - **Camera coverage.** About half of the conflicts happen right after one of the road users enters the view, so no method could warn about them with this camera.
-- **The reference is itself TTC-based** and was not checked on video. It counts normal braking in queues as conflicts, which favours constant velocity, and 3 of the 13 test conflicts involve a "car" with a 13.7–17.6 m box, a tracking error.
+- **The first reference is itself TTC-based** and was not checked on video. It counts normal braking in queues as conflicts, which favours constant velocity, and 3 of the 13 test conflicts involve a "car" with a 13.7–17.6 m box, a tracking error.
+- **PET has a blind spot too.** It measures what happened after the drivers reacted, so a danger avoided by early braking is not counted. It was not checked on video either.
 - **Smoothed positions.** FLUID's published positions are smoothed with a centred filter and contain 0.4 s of the future. The models were therefore also trained and measured on raw positions, and a live system smooths with a filter that uses only the past (`notebooks/10_causal_smoothing.ipynb`).
 - **Simulated action.** The signal hold is tested with simulated traffic (Intelligent Driver Model; the drivers do not react to the runner or the pedestrian themselves; pedestrians walk at a constant speed and ordinary traffic has none), not at a real intersection or on recordings of real red-light running.
 - **New intersections.** Models trained on FI alone are worse than physics on TI; the chosen model is trained on TI and FI, and test B shows it does well on a third intersection, but one intersection is not a general proof.

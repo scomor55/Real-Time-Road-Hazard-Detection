@@ -1,0 +1,16 @@
+{
+ "part": "fidrt",
+ "recordings": 3,
+ "minutes": 56.8,
+ "road_users": 4428,
+ "max_in_view": 77,
+ "pet_1s_warnable": 43,
+ "pet_1.5s_warnable": 120,
+ "pet_2s_warnable": 195,
+ "pet_3s_warnable": 346,
+ "pet_2s_all": 321,
+ "artifact_crossings_removed": 16,
+ "ttc_1.5s_warnable": 224,
+ "ttc_2s_warnable": 437,
+ "ttc_3s_warnable": 1135
+}

@@ -31,6 +31,7 @@ How the project developed, what was decided when, and what we got wrong and corr
 - **Warnings from the chosen model** (`notebooks/11_warnings_model.ipynb`): fewer reference conflicts warned than with constant velocity, but 80 % of the model's warnings concern pairs that really came within 2 m, against 40 %.
 - **Real time** (`notebooks/12_real_time.ipynb`): the whole loop frame by frame, 5 ms median per frame; the pair check was made about 3 times faster with the same result.
 - **Animation** (`notebooks/13_animation.ipynb`): two real scenes that show why the model and the TTC reference disagree.
+- **Warnings judged by what happened** (`docs/warnings_outcome.md`, `notebooks/16_warnings_outcome.ipynb`): a second measure, PET of at most 2 s, written down before its numbers and after notebook 11. On FIDRT the model is better than constant velocity (F1 0.68 against 0.55); better than constant acceleration with stop (0.64) is not shown. The TTC-based evaluation repeated on FIDRT gives the same picture as test A: 71–86 of 437 conflicts warned, constant velocity 145.
 - **Documentation**: pipeline diagram, tests on GitHub Actions, final problem definition, related work, poster draft.
 
 ## Phase 5 – from a warning to an action (20 December)

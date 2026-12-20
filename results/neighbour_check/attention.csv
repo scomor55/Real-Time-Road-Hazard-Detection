@@ -1,0 +1,4 @@
+seed,windows,somebody_%,ahead_%_of_somebody,same_lane_ahead_%_of_somebody,nearest_%_of_somebody,median_distance_ahead_m
+seed0,17825,57.51,99.39,81.17,10.55,11.29
+seed1,17825,40.82,99.40,93.83,11.16,10.75
+seed2,17825,37.45,99.76,91.96,10.92,10.51

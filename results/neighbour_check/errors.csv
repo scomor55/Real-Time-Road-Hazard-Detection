@@ -1,0 +1,10 @@
+neighbours,seed,windows,ADE_3s_m
+real neighbours,seed0,17825,0.6120
+no neighbours,seed0,17825,0.8995
+neighbours of a random other window,seed0,17825,0.9762
+real neighbours,seed1,17825,0.6083
+no neighbours,seed1,17825,0.9038
+neighbours of a random other window,seed1,17825,0.9893
+real neighbours,seed2,17825,0.6098
+no neighbours,seed2,17825,0.8775
+neighbours of a random other window,seed2,17825,0.9352

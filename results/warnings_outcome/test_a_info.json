@@ -1,0 +1,16 @@
+{
+ "part": "test_a",
+ "recordings": 1,
+ "minutes": 26.4,
+ "road_users": 491,
+ "max_in_view": 20,
+ "pet_1s_warnable": 3,
+ "pet_1.5s_warnable": 10,
+ "pet_2s_warnable": 22,
+ "pet_3s_warnable": 36,
+ "pet_2s_all": 23,
+ "artifact_crossings_removed": 2,
+ "ttc_1.5s_warnable": 5,
+ "ttc_2s_warnable": 13,
+ "ttc_3s_warnable": 32
+}

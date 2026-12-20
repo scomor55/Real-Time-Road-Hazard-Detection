@@ -1,0 +1,4 @@
+category,conflicts,CV (0.5 s),CA + stop,GRU + neighbours (mean)
+vehicle–two-wheeler,162,0.5741,0.6790,0.7222
+vehicle–vehicle,30,0.3333,0.5000,0.5778
+with pedestrian,3,0.3333,0.6667,0.5556

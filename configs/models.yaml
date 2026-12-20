@@ -46,7 +46,7 @@ experiments:
   lstm:         {model: {model: lstm, size: 128, layers: 1}, training: {lr_schedule: plateau, max_epochs: 60}}
   cnn:          {model: {model: cnn, size: 64, layers: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
   transformer:  {model: {model: transformer, size: 64, layers: 2, heads: 4}, training: {lr_schedule: plateau, max_epochs: 60}}
-  # control (critic #2): the input of the sequence models (21 x 4: position and displacement per step) with no
+  # control: the input of the sequence models (21 x 4: position and displacement per step) with no
   # sequence encoder, one fully connected layer instead. Separates the effect of the input from that of the encoder.
   flat:         {model: {model: flat, size: 128, layers: 1}, training: {lr_schedule: plateau}}
 

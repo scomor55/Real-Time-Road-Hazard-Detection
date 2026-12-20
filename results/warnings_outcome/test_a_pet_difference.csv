@@ -1,0 +1,41 @@
+score,difference,low,high,model,reference,pet_event_s,setting
+recall,0.3939,0.2464,0.5556,GRU + neighbours,CV (0.5 s),2.0000,chosen horizon
+precision,0.1244,-0.1483,0.4200,GRU + neighbours,CV (0.5 s),2.0000,chosen horizon
+f1,0.2828,0.1510,0.4669,GRU + neighbours,CV (0.5 s),2.0000,chosen horizon
+useful_recall,0.2121,0.0926,0.3158,GRU + neighbours,CV (0.5 s),2.0000,chosen horizon
+recall,0.2576,0.0444,0.4762,GRU + neighbours,CA + stop,2.0000,chosen horizon
+precision,0.0261,-0.1150,0.2065,GRU + neighbours,CA + stop,2.0000,chosen horizon
+f1,0.1528,0.0063,0.3391,GRU + neighbours,CA + stop,2.0000,chosen horizon
+useful_recall,0.0758,-0.1111,0.2408,GRU + neighbours,CA + stop,2.0000,chosen horizon
+recall,0.4394,0.2632,0.6508,GRU + neighbours,CV (0.5 s),2.0000,fixed horizon
+precision,0.0446,-0.0902,0.1607,GRU + neighbours,CV (0.5 s),2.0000,fixed horizon
+f1,0.1665,0.0566,0.3101,GRU + neighbours,CV (0.5 s),2.0000,fixed horizon
+useful_recall,0.3485,0.1481,0.5965,GRU + neighbours,CV (0.5 s),2.0000,fixed horizon
+recall,0.0758,-0.1500,0.3333,GRU + neighbours,CA + stop,2.0000,fixed horizon
+precision,0.1267,0.0594,0.1933,GRU + neighbours,CA + stop,2.0000,fixed horizon
+f1,0.1424,0.0455,0.2453,GRU + neighbours,CA + stop,2.0000,fixed horizon
+useful_recall,0.1212,-0.1111,0.3788,GRU + neighbours,CA + stop,2.0000,fixed horizon
+recall,0.4444,0.0000,1.0000,GRU + neighbours,CV (0.5 s),1.0000,sensitivity
+precision,0.0992,-0.5515,0.7147,GRU + neighbours,CV (0.5 s),1.0000,sensitivity
+f1,0.4948,0.0000,0.7738,GRU + neighbours,CV (0.5 s),1.0000,sensitivity
+useful_recall,0.0000,0.0000,0.0000,GRU + neighbours,CV (0.5 s),1.0000,sensitivity
+recall,0.1111,-1.0000,1.0000,GRU + neighbours,CA + stop,1.0000,sensitivity
+precision,-0.0675,-0.7500,0.7222,GRU + neighbours,CA + stop,1.0000,sensitivity
+f1,0.0504,-1.0000,0.7738,GRU + neighbours,CA + stop,1.0000,sensitivity
+useful_recall,0.0000,0.0000,0.0000,GRU + neighbours,CA + stop,1.0000,sensitivity
+recall,0.4667,0.2500,0.6667,GRU + neighbours,CV (0.5 s),1.5000,sensitivity
+precision,0.1446,-0.3094,0.6313,GRU + neighbours,CV (0.5 s),1.5000,sensitivity
+f1,0.4643,0.2124,0.6943,GRU + neighbours,CV (0.5 s),1.5000,sensitivity
+useful_recall,0.0667,0.0000,0.2222,GRU + neighbours,CV (0.5 s),1.5000,sensitivity
+recall,0.3667,0.0370,0.7335,GRU + neighbours,CA + stop,1.5000,sensitivity
+precision,0.3160,-0.0695,0.8594,GRU + neighbours,CA + stop,1.5000,sensitivity
+f1,0.3630,0.0383,0.7501,GRU + neighbours,CA + stop,1.5000,sensitivity
+useful_recall,0.0667,0.0000,0.2222,GRU + neighbours,CA + stop,1.5000,sensitivity
+recall,0.3519,0.2129,0.5062,GRU + neighbours,CV (0.5 s),3.0000,sensitivity
+precision,0.1177,-0.0018,0.2525,GRU + neighbours,CV (0.5 s),3.0000,sensitivity
+f1,0.2182,0.1453,0.3211,GRU + neighbours,CV (0.5 s),3.0000,sensitivity
+useful_recall,0.2685,0.1111,0.4167,GRU + neighbours,CV (0.5 s),3.0000,sensitivity
+recall,0.2685,0.1318,0.4314,GRU + neighbours,CA + stop,3.0000,sensitivity
+precision,0.1344,0.0409,0.2516,GRU + neighbours,CA + stop,3.0000,sensitivity
+f1,0.1874,0.0908,0.3017,GRU + neighbours,CA + stop,3.0000,sensitivity
+useful_recall,0.2130,0.0370,0.3824,GRU + neighbours,CA + stop,3.0000,sensitivity
