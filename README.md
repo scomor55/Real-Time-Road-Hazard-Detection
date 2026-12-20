@@ -220,8 +220,8 @@ Research questions, measurable goals, scope and limitations: [`docs/problem_defi
 |---|---|
 | Emir Duvnjak | Models: architectures, training, optimisation |
 | Denan Poturak | Data and evaluation |
-| Hamza Hrnjić | Conflicts and warnings, visualisations, poster |
-| Safet Čomor | Problem definition, code and documentation |
+| Hamza Hrnjić | First version of the conflicts and warnings; from 13 December documentation |
+| Safet Čomor | Problem definition and code setup; from 13 December warnings with the model, real-time loop, visualisations, poster |
 
 ## References
 
