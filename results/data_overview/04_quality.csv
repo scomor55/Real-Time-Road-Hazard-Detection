@@ -1,0 +1,4 @@
+intersection,interpolated rows %,rotated velocity rows %,cars,cars with box > 8 m,tracks shorter than 2 s %,cars with box > 8 m %
+TI,2.15,0.82,1106,54,3.37,4.88
+FI,3.09,1.39,5539,50,3.24,0.9
+FIDRT,2.52,2.25,2220,42,1.46,1.89

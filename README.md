@@ -130,6 +130,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   └── 09_results.ipynb  # all experiments, the choice and the final test 
 (runs in Colab)
 │   └── 10_causal_smoothing.ipynb # smoothing that uses only the past, for a live system;
+│   └── 11_data_overview.ipynb    # the three intersections side by side: who, how fast, how busy, how reliable
 ├── results/
 │   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary
 │   ├── final/            # the single test run: summary, paired differences, subgroups, settings with SHA-256
@@ -200,9 +201,6 @@ Research questions, measurable goals, scope and limitations: [`docs/problem_defi
 | Hamza Hrnjić | Conflicts and warnings, visualisations, poster |
 | Safet Čomor | Problem definition, code and documentation |
 
-## Use of AI tools
-
-Parts of the code, documentation and analysis were developed with the help of an AI assistant (Claude, Anthropic). The team ran and reviewed every result in this repository.
 
 ## References
 
