@@ -28,8 +28,8 @@ import numpy as np
 import pandas as pd
 
 from src.conflicts.ttc import footprint_offsets
-from src.simulation.layout import SIGNAL_GROUP, Layout
-from src.simulation.traffic import SignalController, Vehicle
+from src.simulation.layout import Layout
+from src.simulation.traffic import Pedestrian, SignalController, Vehicle
 
 FPS = 10
 
@@ -56,13 +56,13 @@ def detect_runners(t: float, vehicles: list, preds: dict, layout: Layout, signal
     crosses it (by more than ``enter_margin_m``) after red and before their next green."""
     found = []
     for veh in vehicles:
-        if veh.uid not in preds:
+        if veh.uid not in preds or isinstance(veh, Pedestrian):
             continue
         lane = layout.lanes[veh.movement]
         front = veh.s + veh.length / 2
         if front >= lane.stop_s:
             continue
-        group = SIGNAL_GROUP[veh.movement]
+        group = layout.group_of(veh.movement)
         if signals.state(group) == "G":
             continue
         red_in = signals.time_to_red(group)
@@ -77,6 +77,37 @@ def detect_runners(t: float, vehicles: list, preds: dict, layout: Layout, signal
         out = np.flatnonzero(rear >= lane.exit_s)
         clear = (out[0] + 1) / FPS if len(out) else horizon_s
         found.append(Decision(t, veh.uid, veh.movement, crossing, red_in, clear))
+    return found
+
+
+def detect_pedestrians(t: float, pedestrians: list, preds: dict, layout: Layout, signals: SignalController,
+                       horizon_s: float = 5.0, look_s: float = 3.0) -> list:
+    """Pedestrians who are, or are predicted to be, in a vehicle lane when that lane gets green.
+
+    For every vehicle movement that crosses the pedestrian's crosswalk and is red now with green due within
+    ``horizon_s``: the pedestrian is flagged if their current position, or a predicted one in the ``look_s``
+    seconds after that green starts, lies on the part of the crosswalk the movement uses.
+    """
+    found = []
+    for ped in pedestrians:
+        cw = layout.lanes[ped.movement]
+        if ped.uid not in preds or not 0.0 < ped.s < cw.length:
+            continue
+        s_pred = cw.project(preds[ped.uid])
+        for mv, (a, b) in layout.crossing_ranges[ped.movement].items():
+            group = layout.group_of(mv)
+            if signals.state(group) == "G":
+                continue
+            green_in = signals.time_to_green(group)
+            if green_in > horizon_s:
+                continue
+            k0, k1 = int(green_in * FPS), int((green_in + look_s) * FPS)
+            window = np.r_[ped.s, s_pred[k0:k1]]
+            if ((window >= a) & (window <= b)).any():
+                leave = np.flatnonzero(s_pred > b)
+                found.append(Decision(t, ped.uid, ped.movement, 0.0, green_in,
+                                      (leave[0] + 1) / FPS if len(leave) else horizon_s))
+                break
     return found
 
 
@@ -114,7 +145,7 @@ def run(layout: Layout, vehicles: list, signals: SignalController, duration_s: f
         vehicles = [v for v in vehicles if v.s < layout.lanes[v.movement].length - 1]
         for veh in sorted(vehicles, key=lambda o: -o.s):
             lane = layout.lanes[veh.movement]
-            state = signals.state(SIGNAL_GROUP[veh.movement])
+            state = signals.state(layout.group_of(veh.movement))
             before = veh.s + veh.length / 2 < lane.stop_s
             veh.step(1 / FPS, lane, state, signals.t, _leader(veh, vehicles))
             if before and veh.s + veh.length / 2 >= lane.stop_s:
@@ -135,7 +166,7 @@ def run(layout: Layout, vehicles: list, signals: SignalController, duration_s: f
         preds = {}
         if det.empty:
             frames.append({"t": signals.t, "phase": signals.phase, "stage": signals.stage, "runners": [],
-                           **({"signals": {g: signals.state(g) for g in set(SIGNAL_GROUP.values())}, "vehicles": det,
+                           **({"signals": {g: signals.state(g) for g in set(layout.groups.values())}, "vehicles": det,
                                "preds": {}} if keep_frames else {})})
             continue
         if predictor == "model":
@@ -147,17 +178,19 @@ def run(layout: Layout, vehicles: list, signals: SignalController, duration_s: f
                 hist = np.stack([np.array(history[u][-21:]) for u in ready])
                 preds = dict(zip(ready, constant_velocity_paths(hist)))
         found = detect_runners(signals.t, [v for v in vehicles if v.uid in preds], preds, layout, signals)
+        found += detect_pedestrians(signals.t, [v for v in vehicles if isinstance(v, Pedestrian)], preds, layout, signals)
         decisions.extend(found)
         by_uid = {v.uid: v for v in vehicles}
         now = {d.uid for d in found}
         active = now | {u for u in active                                  # runners that went over the line stay
-                        if by_uid[u].s + by_uid[u].length / 2 >= layout.lanes[by_uid[u].movement].stop_s
+                        if u in by_uid and not isinstance(by_uid[u], Pedestrian)
+                        and by_uid[u].s + by_uid[u].length / 2 >= layout.lanes[by_uid[u].movement].stop_s
                         and by_uid[u].s - by_uid[u].length / 2 < layout.clear_s[by_uid[u].movement]}
         if control:
             signals.set_hold(signals.t + 1.0 / FPS + 1e-6 if active else None)
         frame = {"t": signals.t, "phase": signals.phase, "stage": signals.stage, "runners": sorted(active)}
         if keep_frames:
-            frame.update(signals={g: signals.state(g) for g in set(SIGNAL_GROUP.values())}, vehicles=det, preds=preds)
+            frame.update(signals={g: signals.state(g) for g in set(layout.groups.values())}, vehicles=det, preds=preds)
         frames.append(frame)
     return {"frames": frames, "decisions": pd.DataFrame([d.__dict__ for d in decisions]), "signals": signals,
             "entries": pd.DataFrame(entries, columns=["t", "uid", "movement", "state", "flagged"])}
@@ -202,3 +235,23 @@ def summary(result: dict, layout: Layout, runner: str | None = None, other: str 
     if other is not None:
         out["cross_car_enters_s"] = round(crossings[other], 1) if other in crossings else None
     return out
+
+
+def pedestrian_summary(result: dict, layout: Layout, pedestrian: str, car: str) -> dict:
+    """Numbers of a pedestrian scenario: when the pedestrian was first flagged, the hold, when they reached the
+    far curb, the closest gap to ``car`` and when the car crossed its stop line."""
+    frames, dec = result["frames"], result["decisions"]
+    mine = dec[dec["uid"] == pedestrian] if len(dec) else dec
+    gaps, done = [], None
+    for f in frames:
+        v = f["vehicles"].set_index("track_uid")
+        if pedestrian in v.index and car in v.index:
+            gaps.append(footprint_gap(v.loc[pedestrian], v.loc[car]))
+        if pedestrian in v.index:
+            done = f["t"]                                               # the last frame they are on the crossing
+    crossed = line_crossings(result).get(car)
+    return {"hold_s": round(sum(1 for f in frames if f["stage"] == "all-red") / FPS, 1),
+            "flagged_at_s": round(float(mine["t"].min()), 1) if len(mine) else None,
+            "pedestrian_across_s": round(done, 1) if done is not None else None,
+            "closest_gap_m": round(min(gaps), 2) if gaps else None,
+            "car_enters_s": round(crossed, 1) if crossed is not None else None}

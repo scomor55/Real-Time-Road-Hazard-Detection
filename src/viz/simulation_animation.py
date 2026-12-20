@@ -16,7 +16,6 @@ import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.patches import Circle, Polygon
 
-from src.simulation.layout import SIGNAL_GROUP
 from src.simulation.loop import footprint_gap
 from src.viz.animation import WARNING_RED, box_corners
 from src.viz.style import GRID, INK, INK_2, SERIES, SURFACE, apply_style
@@ -26,13 +25,31 @@ ROAD = "#dcdad3"
 
 
 def _draw_layout(ax, layout, points_per_m: float, lane_width: float = 3.6):
-    for lane in layout.lanes.values():
+    for mv, lane in layout.lanes.items():
+        if mv.startswith("P-"):
+            continue
         ax.plot(lane.points[:, 0], lane.points[:, 1], color=ROAD, lw=lane_width * points_per_m, solid_capstyle="butt",
                 zorder=0)
     for mv, lane in layout.lanes.items():
+        if mv.startswith("P-"):                                          # zebra crossing
+            d = lane.points[-1] - lane.points[0]
+            along = np.array([d[1], -d[0]]) / np.linalg.norm(d)
+            for s in np.arange(0.5, lane.length, 1.0):
+                p = lane.at(s)[0]
+                ax.plot(*np.c_[p - along * 1.5, p + along * 1.5], color="#ffffff", lw=0.5 * points_per_m,
+                        solid_capstyle="butt", zorder=1)
+            continue
         p, h = lane.at(lane.stop_s)
         n = np.array([-np.sin(h), np.cos(h)])
         ax.plot(*np.c_[p - n * 1.8, p + n * 1.8], color=INK_2, lw=2, zorder=1)
+
+
+def _light_position(mv: str, lane) -> np.ndarray:
+    if mv.startswith("P-"):
+        d = (lane.points[-1] - lane.points[0]) / lane.length
+        return lane.points[0] - d * 2.0
+    p, h = lane.at(lane.stop_s - 4.0)
+    return p - np.array([-np.sin(h), np.cos(h)]) * 4.5
 
 
 def render_runs(path: Path, layout, runs: dict, focus: dict, centre=(0.0, 5.0), half_size_m: float = 55.0,
@@ -55,8 +72,8 @@ def render_runs(path: Path, layout, runs: dict, focus: dict, centre=(0.0, 5.0), 
         _draw_layout(ax, layout, points_per_m)
         ax.set_title(name, fontsize=11)
     fig.suptitle(title, x=0.02, ha="left", fontsize=12, fontweight="bold", color=INK)
-    fig.text(0.02, 0.02, "Lines: path predicted for the next 2.5 s of vehicles facing yellow or red. Red outline: predicted "
-             "red-light runner. Dots at the stop lines: signal of each approach.", fontsize=7.5, color=INK_2)
+    fig.text(0.02, 0.02, "Lines: path predicted for the next 2.5 s (vehicles facing yellow or red, pedestrians on the crossing). "
+             "Red outline: flagged by the system. Dots: signal of each approach and crossing.", fontsize=7.5, color=INK_2)
     fig.subplots_adjust(left=0.02, right=0.98, top=0.87, bottom=0.06, wspace=0.04)
     n_frames = min(len(r["frames"]) for r in runs.values())
     first = int(show_from_s * fps)
@@ -69,23 +86,28 @@ def render_runs(path: Path, layout, runs: dict, focus: dict, centre=(0.0, 5.0), 
         for ax, name in zip(axes, names):
             f = runs[name]["frames"][k]
             for mv, lane in layout.lanes.items():                       # signal lights
-                p, h = lane.at(lane.stop_s - 4.0)
-                n = np.array([-np.sin(h), np.cos(h)])
-                c = Circle(p - n * 4.5, 1.6, color=LIGHT[f["signals"][SIGNAL_GROUP[mv]]], zorder=5)
+                c = Circle(_light_position(mv, lane), 1.2 if mv.startswith("P-") else 1.6,
+                           color=LIGHT[f["signals"][layout.group_of(mv)]], zorder=2)
                 ax.add_patch(c)
                 dynamic.append(c)
             runners = set(f["runners"])
             for r in f["vehicles"].itertuples():
                 colour = SERIES[focus[r.track_uid]] if r.track_uid in focus else "#9a9893"
                 edge = WARNING_RED if r.track_uid in runners else colour
-                poly = Polygon(box_corners(r.x, r.y, r.heading, r.length, r.width), closed=True, facecolor=colour,
-                               edgecolor=edge, lw=2.5 if r.track_uid in runners else 0.6, zorder=4)
-                ax.add_patch(poly)
-                dynamic.append(poly)
+                walker = r.type == "pedestrian"
+                if walker:
+                    shape = Circle((r.x, r.y), 0.9, facecolor=colour, edgecolor=edge, lw=2.5 if r.track_uid in runners else 0.6,
+                                   zorder=4.5)                          # on top of a car that runs into them
+                else:
+                    shape = Polygon(box_corners(r.x, r.y, r.heading, r.length, r.width), closed=True, facecolor=colour,
+                                    edgecolor=edge, lw=2.5 if r.track_uid in runners else 0.6, zorder=4)
+                ax.add_patch(shape)
+                dynamic.append(shape)
                 pred = f["preds"].get(r.track_uid)
-                state = f["signals"][SIGNAL_GROUP[r.movement]]
+                state = f["signals"][layout.group_of(r.movement)]
                 lane = layout.lanes[r.movement]
-                if pred is not None and state != "G" and r.s + r.length / 2 < lane.stop_s:
+                approaching = state != "G" and r.s + r.length / 2 < lane.stop_s
+                if pred is not None and (approaching or (walker and 0 < r.s < lane.length)):
                     line, = ax.plot(np.r_[r.x, pred[:25, 0]], np.r_[r.y, pred[:25, 1]], color=edge, lw=1.6, zorder=3)
                     dynamic.append(line)
             v = f["vehicles"].set_index("track_uid")

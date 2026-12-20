@@ -12,7 +12,9 @@ recording 2, is not used):
   median position at FLUID's ``in_time``), the **exit** where they leave it
   (``out_time``);
 * the **signal plan** is the median duration of every green and yellow in the
-  signal files.
+  signal files; pedestrians cross the main road while the side road has green;
+* a **crosswalk** across each arm of the main road lies 2 m past the stop line,
+  from curb to curb (``P-W``, ``P-E``).
 
 :func:`measure_layout` needs the data; it writes a small JSON file
 (``results/simulation/ti_layout.json``) that :func:`load_layout` reads, so the
@@ -75,13 +77,15 @@ class Lane:
 
 @dataclass
 class Layout:
-    lanes: dict                   # movement -> Lane
+    lanes: dict                   # movement -> Lane (crosswalks too, as "P-W" and "P-E")
     phases: list                  # [{"green": [(approach, turn), ...], "green_s": float, "yellow_s": float}]
     conflicts: dict               # movement -> movements whose paths cross it inside the intersection
     clear_s: dict                 # movement -> arc length after which it is past every conflicting path
+    groups: dict = field(default_factory=lambda: dict(SIGNAL_GROUP))   # movement -> signal group
+    crossing_ranges: dict = field(default_factory=dict)  # crosswalk -> {vehicle movement: (from_s, to_s) on the crosswalk}
 
     def group_of(self, movement: str) -> tuple:
-        return SIGNAL_GROUP[movement]
+        return self.groups[movement]
 
 
 def _parse_linestring(text: str) -> np.ndarray:
@@ -152,8 +156,8 @@ def measure_layout(data_dir: Path, recordings=("20250529_video-1", "20250529_vid
     signals = pd.concat([pd.read_csv(next(iter(find_files(data_dir, f"{rec}_signal.csv")))) for rec in recordings])
     veh = signals[signals["turn"] != "p"]
     median = veh.groupby(["direction", "turn", "state"])["duration"].median()
-    phase_1 = [("E", "s"), ("W", "s"), ("W", "l")]
-    phase_2 = [("N", "l"), ("N", "s")]
+    phase_1 = [("E", "s"), ("W", "s"), ("W", "l"), ("N", "p")]            # with the crosswalk across the north arm
+    phase_2 = [("N", "l"), ("N", "s"), ("E", "p"), ("W", "p")]            # with the crosswalks across the main road
     phases = [{"green": phase_1, "green_s": float(median[("W", "s", "G")]), "yellow_s": float(median[("W", "s", "y")])},
               {"green": phase_2, "green_s": float(median[("N", "l", "G")]), "yellow_s": float(median[("N", "l", "y")])}]
     return {"source": f"FLUID TI recordings {', '.join(recordings)} (development recordings, not test A)",
@@ -168,6 +172,25 @@ def _close_part(a: Lane, b: Lane, min_gap_m: float = 3.0) -> np.ndarray:
     return sa[(np.linalg.norm(pa[:, None] - pb[None], axis=-1) < min_gap_m).any(axis=1)]
 
 
+CROSSWALKS = {"P-W": ("W-E", ("W", "p")), "P-E": ("E-W", ("E", "p"))}   # crosswalk -> (inbound movement, signal group)
+
+
+def _crosswalk(lanes: dict, inbound: str, beyond_line_m: float = 2.0, curb_m: float = 3.0) -> Lane:
+    """A straight crosswalk across the arm of ``inbound``, ``beyond_line_m`` past its stop line, from the far curb
+    (beyond the outbound lanes) to the near curb (beside the inbound lane)."""
+    lane = lanes[inbound]
+    p, h = lane.at(lane.stop_s + beyond_line_m)
+    along, normal = np.array([np.cos(h), np.sin(h)]), np.array([-np.sin(h), np.cos(h)])
+    offsets = [0.0]
+    for other in lanes.values():
+        pts = other.at(np.arange(0, other.length, 0.5))[0]
+        near = np.abs((pts - p) @ along) < 1.0
+        offsets += list(((pts[near] - p) @ normal))
+    far, near_side = max(offsets) + curb_m, min(offsets) - curb_m
+    t = np.linspace(far, near_side, int(abs(far - near_side) * 2) + 1)
+    return Lane(p + t[:, None] * normal, 0.0, abs(far - near_side))
+
+
 def load_layout(path: Path) -> Layout:
     """The layout written by :func:`measure_layout`, with the conflicting movements worked out."""
     d = json.loads(Path(path).read_text())
@@ -178,4 +201,24 @@ def load_layout(path: Path) -> Layout:
                  for a in lanes}
     clear_s = {a: max([float(_close_part(lanes[a], lanes[b]).max()) for b in conflicts[a]], default=lanes[a].stop_s)
                for a in lanes}
-    return Layout(lanes, phases, conflicts, clear_s)
+    groups = dict(SIGNAL_GROUP)
+    crossing_ranges = {}
+    vehicle_lanes = dict(lanes)
+    for name, (inbound, group) in CROSSWALKS.items():
+        if inbound not in vehicle_lanes:
+            continue
+        cw = _crosswalk(vehicle_lanes, inbound)
+        lanes[name], groups[name] = cw, group
+        ranges = {}
+        for mv, lane in vehicle_lanes.items():                         # where each vehicle lane crosses the crosswalk
+            pts = lane.at(np.arange(0, lane.length, 0.25))[0]
+            d = np.linalg.norm(pts[:, None] - cw.points[None], axis=-1).min(axis=0)
+            on = cw.s[d < 2.2]                                         # half a lane plus 0.4 m
+            if len(on):
+                ranges[mv] = (float(on.min()), float(on.max()))
+        crossing_ranges[name] = ranges
+        conflicts[name] = list(ranges)
+        clear_s[name] = cw.length
+        for mv in ranges:
+            conflicts[mv] = conflicts[mv] + [name]
+    return Layout(lanes, phases, conflicts, clear_s, groups, crossing_ranges)

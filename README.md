@@ -149,7 +149,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 11_warnings_model.ipynb   # warnings from the chosen model on test A, TTC-based conflicts
 │   ├── 12_real_time.ipynb        # time per frame of the whole warning loop
 │   ├── 14_data_overview.ipynb    # the three intersections side by side: who, how fast, how busy, how reliable
-│   ├── 15_signal_simulation.ipynb # simulation: holding the signal on red for a predicted red-light runner
+│   ├── 15_signal_simulation.ipynb # simulation: holding the signal on red for a predicted red-light runner or a late pedestrian
 │   └── 16_warnings_outcome.ipynb # warnings judged by what happened (PET), FIDRT and test A
 ├── results/
 │   ├── experiments/      # one JSON per experiment (3 seeds), comparisons by the selection rule, summary

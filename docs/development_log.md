@@ -39,6 +39,7 @@ How the project developed, what was decided when, and what we got wrong and corr
 - The plan of October had three layers: conflicts, prediction, and an action of the intersection on a prediction ("extend the red for the conflicting direction"). The first draft of the problem definition had moved signal changes out of scope; on 20 December the team brought the action layer back.
 - **Simulator on the TI layout** (`src/simulation/`, `notebooks/15_signal_simulation.ipynb`): lanes, stop lines and the signal plan measured from the TI development recordings; vehicles with the Intelligent Driver Model; the live loop of notebook 12 as the "camera"; an all-red hold while a red-light runner is predicted.
 - **Test cases of our own** instead of the recordings used for training and testing: a red-light runner, a driver braking for yellow, a dilemma-zone entry, and ten minutes of ordinary traffic. The hold turns a collision into a 28.7 m gap; in ordinary traffic the model holds for nothing 91 s per hour, constant velocity 221 s.
+- **Scenario E, a pedestrian late on the crossing:** crosswalks over both arms of the main road, pedestrians on the signal groups measured from the data (green with the side road), and the same hold while a pedestrian is predicted in a lane that is about to get green. A pedestrian who steps on the 21 m crossing with 10 s of green left would be hit at about 43 km/h; the hold of 4.1 s keeps the car 6.1 m away.
 
 ## Corrections
 

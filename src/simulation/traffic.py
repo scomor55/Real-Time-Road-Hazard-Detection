@@ -48,6 +48,8 @@ class SignalController:
         """``G``, ``y`` or ``r`` for a signal group (approach, turn)."""
         if self.stage == "all-red" or group not in self.phases[self.phase]["green"]:
             return "r"
+        if group[1] == "p" and self.stage != "green":          # pedestrian signals have no yellow (TI data: G and r only)
+            return "r"
         return "G" if self.stage == "green" else "y"
 
     def time_to_red(self, group: tuple) -> float:
@@ -159,3 +161,23 @@ class Vehicle:
         acc = max(acc, -8.0)                                          # physical limit of braking
         self.v = max(0.0, self.v + acc * dt)
         self.s += self.v * dt
+
+
+@dataclass
+class Pedestrian:
+    """A pedestrian walking along a crosswalk at a constant speed from ``start_t`` on (standing at the curb before)."""
+
+    uid: str
+    movement: str                         # the crosswalk, e.g. "P-W"
+    s: float                              # distance walked from the far curb (m)
+    walk_mps: float = 1.1
+    start_t: float = 0.0
+    length: float = 0.6
+    width: float = 0.6
+    type: str = "pedestrian"
+    runs_red: bool = True                 # keeps walking whatever the signal shows
+    v: float = 0.0
+
+    def step(self, dt: float, lane, state: str, t: float, leader=None) -> None:
+        self.v = self.walk_mps if t >= self.start_t and self.s < lane.length else 0.0
+        self.s = min(self.s + self.v * dt, lane.length)
