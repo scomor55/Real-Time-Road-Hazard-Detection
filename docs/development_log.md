@@ -33,6 +33,12 @@ How the project developed, what was decided when, and what we got wrong and corr
 - **Animation** (`notebooks/13_animation.ipynb`): two real scenes that show why the model and the TTC reference disagree.
 - **Documentation**: pipeline diagram, tests on GitHub Actions, final problem definition, related work, poster draft.
 
+## Phase 5 – from a warning to an action (20 December)
+
+- The plan of October had three layers: conflicts, prediction, and an action of the intersection on a prediction ("extend the red for the conflicting direction"). The first draft of the problem definition had moved signal changes out of scope; on 20 December the team brought the action layer back.
+- **Simulator on the TI layout** (`src/simulation/`, `notebooks/15_signal_simulation.ipynb`): lanes, stop lines and the signal plan measured from the TI development recordings; vehicles with the Intelligent Driver Model; the live loop of notebook 12 as the "camera"; an all-red hold while a red-light runner is predicted.
+- **Test cases of our own** instead of the recordings used for training and testing: a red-light runner, a driver braking for yellow, a dilemma-zone entry, and ten minutes of ordinary traffic. The hold turns a collision into a 28.7 m gap; in ordinary traffic the model holds for nothing 91 s per hour, constant velocity 221 s.
+
 ## Corrections
 
 What we stated or did wrong, and how it was found:
