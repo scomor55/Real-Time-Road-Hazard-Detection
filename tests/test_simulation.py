@@ -96,3 +96,36 @@ def test_no_runner_no_collision_and_stop_line_respected():
     e = res["entries"]
     assert not ((e["uid"] == "west") & (e["state"] == "r")).any()
     assert summary(res, layout, "west", "south")["runner_enters_s"] is None
+
+
+def crosswalk_layout() -> Layout:
+    """Westbound lane along y = 0 (stop line at x = 10) and a crosswalk across it at x = 5, from y = 10 to y = -10."""
+    phases = [{"green": [("E", "s")], "green_s": 20.0, "yellow_s": 3.0},
+              {"green": [("N", "l"), ("N", "p")], "green_s": 15.0, "yellow_s": 3.0}]
+    west = Lane(np.c_[np.linspace(200, -100, 301), np.zeros(301)], stop_s=190.0, exit_s=210.0)
+    walk = Lane(np.c_[np.full(41, 5.0), np.linspace(10, -10, 41)], stop_s=0.0, exit_s=20.0)
+    return Layout({"E-W": west, "P": walk}, phases, {"E-W": ["P"], "P": ["E-W"]}, {"E-W": 202.0, "P": 20.0},
+                  groups={"E-W": ("E", "s"), "P": ("N", "p")}, crossing_ranges={"P": {"E-W": (7.8, 12.2)}})
+
+
+def test_hold_protects_a_pedestrian_still_on_the_crossing():
+    from src.simulation.loop import pedestrian_summary
+    from src.simulation.traffic import Pedestrian
+
+    def go(control):
+        layout = crosswalk_layout()
+        lane = layout.lanes["E-W"]
+        car = Vehicle("car", "E-W", lane.stop_s - 2.3 - 13.9 * 8.5, 13.9, v0=13.9)   # at its line 0.5 s into its green
+        walker = Pedestrian("ped", "P", 0.0, walk_mps=1.2, start_t=2.5)            # pedestrian red at 5 s, cars green at 8 s
+        sig = SignalController(layout.phases, 1, 10.0)
+        assert sig.state(("N", "p")) == "G"
+        res = run(layout, [walker, car], sig, 16.0, "cv", control=control)
+        return res, pedestrian_summary(res, layout, "ped", "car")
+
+    res, without = go(False)
+    assert without["hold_s"] == 0 and without["closest_gap_m"] <= 0
+    res, with_hold = go(True)
+    assert with_hold["flagged_at_s"] <= 4.0                    # before the cars' green
+    assert 0 < with_hold["hold_s"] <= 5.0 and with_hold["closest_gap_m"] > 2
+    assert with_hold["car_enters_s"] > without["car_enters_s"]
+    assert not (res["entries"]["state"] == "r").any()           # the car waited for its green

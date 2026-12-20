@@ -12,6 +12,10 @@ north arm (``N-E``), which crosses the westbound lane (``E-W``).
 * **C, dilemma zone:** the westbound car comes at 60 km/h; at the start of yellow it is
   too close to stop comfortably and goes on, but too far to make it before red; it
   enters 0.2 s after red.
+* **E, late pedestrian** (own start, see :func:`late_pedestrian`): a pedestrian steps onto
+  the 21 m crossing over the west arm with 10 s of pedestrian green left and walks at
+  1.2 m/s, so they are still in the eastbound lane when the main road gets green; an
+  eastbound car arrives at its line 0.5 s into its green and does not see them.
 * **D, ordinary traffic:** 10 minutes of random arrivals on every lane; drivers obey
   the signal, and only those caught in the dilemma zone enter on red. Holds for
   vehicles that then stop are false alarms, so this measures the cost.
@@ -22,7 +26,7 @@ from __future__ import annotations
 import numpy as np
 
 from src.simulation.layout import Layout
-from src.simulation.traffic import Vehicle
+from src.simulation.traffic import Pedestrian, Vehicle
 
 START_IN_PHASE_S = 36.0    # main-road green has 4 s left: yellow at t = 4 s, red at t = 7 s
 RED_AT_S = 7.0
@@ -52,6 +56,20 @@ def dilemma_zone(layout: Layout, after_red_s: float = 0.2) -> list:
     3.5 m/s² after 1 s of reaction) but is too far away to make it before red."""
     return [_arriving(layout, "westbound", "E-W", 16.7, RED_AT_S + after_red_s),
             _arriving(layout, "left_turn", "N-E", 10.0, RED_AT_S + 0.5)]
+
+
+PED_START_IN_PHASE_S = 10.0   # scenario E starts in the side-road phase: pedestrians red at 15 s, main road green at 18 s
+MAIN_GREEN_AT_S = 18.0
+
+
+def late_pedestrian(layout: Layout, walk_mps: float = 1.2, green_left_s: float = 10.0, car_after_green_s: float = 0.5) -> list:
+    """Scenario E (signals start in phase 2 at ``PED_START_IN_PHASE_S``): a pedestrian starts across ``P-W`` when
+    the pedestrian green has ``green_left_s`` left; an eastbound car (``W-E``) arrives at its stop line
+    ``car_after_green_s`` after its green, at 50 km/h. The driver does not react to the pedestrian (hidden or
+    inattentive): only the signal can protect them."""
+    ped_red_at = MAIN_GREEN_AT_S - layout.phases[1]["yellow_s"]
+    walker = Pedestrian("pedestrian", "P-W", 0.0, walk_mps=walk_mps, start_t=ped_red_at - green_left_s)
+    return [walker, _arriving(layout, "eastbound", "W-E", 13.9, MAIN_GREEN_AT_S + car_after_green_s)]
 
 
 SCENARIOS = {
