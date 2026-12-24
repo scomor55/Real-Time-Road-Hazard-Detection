@@ -1,14 +1,25 @@
 # Real-Time Road Hazard Detection
 
-### Predicting road-user trajectories at an urban intersection to warn of traffic conflicts before they happen
+### Predicting road-user trajectories at an urban intersection to warn of traffic conflicts, and to act on them, before they happen
 
-From drone trajectories of a signalized intersection, the system predicts where every road user will be in the next seconds,
-computes the time-to-collision (TTC) between them, and raises a warning when two of them are heading for a conflict.
+From drone trajectories of a signalized intersection, the system predicts where every road user will be in the next 5 seconds,
+raises a warning when two of them are heading for a conflict, and lets the intersection act on the prediction:
+it holds all directions on red when a vehicle is predicted to run the red light or a pedestrian is predicted to be still on the crossing when the cars get green.
 The core of the project is a trajectory-prediction model that we develop and train ourselves, compared step by step with physics baselines.
 
 > Semester project for the course **Methods and Applications of Artificial Intelligence**.
 
-**Status:** final stage (submission 25.12.2026). Trajectory models, the single test and the evaluation of the warnings are done (see [Results](#results)).
+**Status:** complete (submission 25.12.2026).
+
+## At a glance
+
+| Question | Answer |
+|---|---|
+| Does a learned model predict better than physics? | **Yes.** GRU with attention over the 8 nearest road users: 0.880 m average error over 3 s on an unseen recording and 0.811 m on an unseen intersection, against 1.246 m and 1.071 m for the best physics model (−29 % and −24 %). |
+| What helps the prediction most? | **The neighbours.** Attention over the 8 nearest road users lowers the validation error from 0.761 m to 0.610 m; the signal state does not carry over to a new intersection. |
+| Does a better prediction give better warnings? | **It depends on the reference.** By time-to-collision under constant velocity, no. By what actually happened (two road users at the same spot within 2 s) yes: F1 0.68 against 0.55 for constant velocity on an unseen intersection, and earlier warnings at the same number of false alarms. No method is ready for use yet. |
+| Can it run live? | **Yes.** The whole loop takes a median of 5 ms per frame, with 100 ms available. |
+| Can the intersection act on it? | **Yes, in simulation.** Holding the signal on red turns a collision with a red-light runner into a 28.7 m gap and keeps a late pedestrian 6.1 m from the car; with the model the signal is held for nothing 91 s per hour, with constant velocity 221 s. |
 
 ---
 
@@ -19,11 +30,24 @@ The core of the project is a trajectory-prediction model that we develop and tra
 At every moment, each road user's last 2 s of movement go into a predictor, which returns its positions for the next 5 s.
 The footprints of every pair are moved along the predicted trajectories; a warning is raised when they would touch within the warning horizon.
 Predictions are evaluated against the actual future, and warnings against reference conflicts computed from the actual trajectories.
+In the last step the predictions drive the signal: a simulator built on the layout of the TI intersection shows what an all-red hold does for a predicted red-light runner or a pedestrian late on the crossing.
+
+![Chosen model](results/diagrams/model.png)
+
+The chosen model reads the last 2 s of one road user in its own frame with a GRU, weighs its 8 nearest neighbours with attention, and returns all 50 future points at once (311,140 parameters). Inputs, layers and training are described in [`docs/model.md`](docs/model.md).
 
 ## Data
 
 [FLUID](https://doi.org/10.6084/m9.figshare.29974954) (Chen et al., 2025, CC BY 4.0): drone video and trajectories of signalized intersections with signal timings.
 We use all three intersections: TI (T-intersection, 3 recordings, 78 min), FI (four-leg, 8 recordings, 170 min) and FIDRT (four-leg with separate right-turn lanes and protected left turns, 3 recordings, 57 min), together 5.1 hours and 20,860 road users.
+
+| Intersection | Road users | Motor vehicles / two- and three-wheelers / pedestrians | Speed of moving motor vehicles, median | Road users in view, median (max) | Cars with an implausible box (> 8 m) |
+|---|---|---|---|---|---|
+| TI | 1,515 | 84.2 / 13.1 / 2.7 % | 7.7 m/s | 9 (32) | 4.9 % |
+| FI | 14,824 | 38.5 / 53.7 / 7.8 % | 4.7 m/s | 40 (80) | 0.9 % |
+| FIDRT | 4,521 | 51.9 / 38.3 / 9.7 % | 6.2 m/s | 46 (82) | 1.9 % |
+
+TI is fast and quiet, mostly cars on a main road (a quarter of moving vehicles faster than 12 m/s); FI and FIDRT are slower and crowded, with many two- and three-wheelers (more than half of all road users at FI) (`notebooks/14_data_overview.ipynb`, `results/data_overview/`).
 
 The data has several problems we found and handle (rotated velocity columns, oversized boxes, duplicated tracks, unreliable annotated conflicts, positions smoothed with future frames).
 They are listed in [`data/README.md`](data/README.md).
@@ -32,6 +56,8 @@ They are listed in [`data/README.md`](data/README.md).
 There are two test sets: **test A** is TI recording 2 (a known intersection, a recording never used in training) and **test B** is all of FIDRT (an intersection the models never see), which shows whether a model learned how road users move or only the lanes of the training intersections.
 
 ## Results
+
+### Trajectory prediction
 
 **Final test, measured once on 18 December after the model was chosen on validation.** Moving motor vehicles, ADE up to 3 s (average error over the first 3 s), mean of 3 seeds, 95 % interval from a bootstrap over 60 s blocks. Test A is an unseen recording of TI, test B (FIDRT) an intersection that was never used for training or model selection.
 
@@ -80,6 +106,10 @@ Two measures, because they answer different questions.
 
 **1. Conflicts by time-to-collision (TTC), the measure we started with** (notebooks 04 and 11). A reference conflict is a moment when two road users would collide within 2 s if both kept their velocity; a warning is raised when the predicted footprints touch. By this measure the model is **worse** than constant velocity at the 2.5 s horizon: on test A it warns before 3 to 5 of 13 conflicts (constant velocity 8), on FIDRT before 71 to 86 of 437 (constant velocity 145). Both the reference and the rule are tied to constant velocity. Even the actual future used as a prediction finds only 15 of the 437, because nobody really collides.
 
+![A real scene from test A](results/animation/01_turn_across_moped.gif)
+
+*A real scene from test A (`notebooks/13_animation.ipynb`): constant velocity extends the car's direction in a straight line, the model expects the turn and warns 0.6 s before the reference conflict starts, constant velocity only after it has started. In a queue it is the other way round: constant velocity, like the TTC reference, warns about vehicles that brake normally behind standing ones; the model expects the braking and does not warn (`results/animation/02_queue.gif`).*
+
 **2. Conflicts by what happened (post-encroachment time, PET)** (notebook 16, [`docs/warnings_outcome.md`](docs/warnings_outcome.md)). Two road users cross the same spot at most 2 s apart; a warning uses the same rule on the predicted paths. The definition, the horizon selection on FI and the primary result were committed before the numbers. Measured on FIDRT, an intersection the model has never seen, on the 195 conflicts (of 321) in which both road users were in view early enough:
 
 | FIDRT, horizon chosen on FI | Conflicts warned | Warnings that were right | F1 | False alarms per hour |
@@ -100,9 +130,42 @@ Two measures, because they answer different questions.
 
 Yes, from given trajectories (notebook 12): smoothing, neighbours, model and conflict check together take a median of 5.1 ms per frame on test A on one CPU thread, with 100 ms available. With 100 road users in view the median is 27 ms. The conflict check in this measurement is the first rule (touching footprints); the PET rule was not timed. Detection and tracking in video are not included. A live system also needs smoothing that uses only the past (notebook 10).
 
+![Time per frame](results/real_time/01_time_per_frame.png)
+
+### From a warning to an action: holding the signal
+
+A warning helps only if somebody can react. The intersection itself can: when a vehicle is predicted to enter after its red, or a pedestrian is predicted to be in a lane that is about to get green, the controller keeps **all directions on red** (an all-red hold, at most 5 s) instead of giving green to the cross traffic at once (notebook 15).
+
+The hold is tested in a simulator, because a recording cannot show what would have happened with another signal. Lanes, stop lines, crosswalks and the signal plan are measured from the TI development recordings (test A is not used); vehicles follow the Intelligent Driver Model [2]; the live loop of notebook 12 with the chosen model is the "camera". The test cases are our own, not taken from the data used for training and testing.
+
+![Red-light runner](results/simulation/01_red_light_runner.gif)
+
+| Scenario | Without the hold | With the hold (chosen model) |
+|---|---|---|
+| A: a car runs the red, crossing its stop line 2.5 s after red | collision with the left-turning car | flagged 5.1 s before its stop line, held 5.0 s, cars 28.7 m apart |
+| B: a car brakes normally for yellow | nobody at risk | held 2.7 s for nothing (constant velocity 5.0 s) |
+| C: a car enters 0.2 s after red (dilemma zone) | closest gap 14.2 m | held 3.6 s, gap 29.7 m |
+| D: 30 minutes of ordinary traffic | — | 30 holds per hour, 91 s per hour (constant velocity 46 holds, 221 s); the one real red-light entry was flagged |
+| E: a pedestrian steps on the 21 m crossing with 10 s of green left | the car hits them at about 43 km/h | flagged 5 s before the cars' green, held 4.1 s, car passes 6.1 m away |
+
+![Late pedestrian](results/simulation/04_late_pedestrian.gif)
+
+In A and E constant velocity flags the danger as well as the model, because the runner and the pedestrian keep a constant speed. The model's advantage is in the cost: it recognises a driver who brakes earlier, so it holds the signal for nothing less often and for a shorter time. The simulated drivers do not react to the runner or the pedestrian themselves, and the hold has not been tried on recordings of real red-light running (the TI development recordings have 41 such entries).
+
+## Conclusions
+
+1. **A learned model predicts road users clearly better than tuned physics**, also on an intersection it has never seen (−29 % and −24 % average error over 3 s), and also without the 0.4 s of future hidden in the published positions (−31 % and −23 %).
+2. **The neighbours carry the gain.** Attention over the 8 nearest road users was the largest single step; the signal state helped only on the known intersection with a correct signal record. A model trained on one type of intersection is worse than physics on another, so the training data has to cover the kind of traffic the system will see.
+3. **Better prediction does not automatically mean better warnings.** Judged by time-to-collision under constant velocity, the model warns worse than constant velocity, because that reference rewards constant velocity and counts normal braking as danger. Judged by what actually happened (PET), the model is better than constant velocity and warns earlier. One warning in three is still false and the median lead time is 0.8 s, so none of the methods is a usable warning system yet.
+4. **Real time is not the problem.** The whole loop takes 5 ms per frame on one CPU thread; what a live system needs is smoothing that uses only the past and a model trained on positions like the ones it will see.
+5. **The prediction can become an action.** In simulation, holding the signal on red prevents the collision with a red-light runner and with a pedestrian late on the crossing, and the model needs less than half the false hold time of constant velocity.
+6. **The data decides as much as the model.** Wrong velocity columns, oversized boxes, look-ahead in the positions and unconfirmed annotated conflicts all changed results; they are documented in [`data/README.md`](data/README.md) so that others using FLUID can avoid them.
+
+**Next steps:** detection and tracking from video instead of given trajectories, checking the conflicts on video, trying the hold on recordings of real red-light running, and data from intersections outside China.
+
 ## Choosing a model
 
-The rules were written down before the experiments they apply to (the night of 9 December; the working notes with times are in the project diary).
+The rules were written down before the experiments they apply to (the night of 9 December; the dates are in [`docs/development_log.md`](docs/development_log.md)).
 
 1. **Main metric:** ADE up to 3 s on moving motor vehicles of validation (TI recordings 1 and 3, all FI recordings).
 2. **Two halves of validation.** Validation is cut into 60 s blocks of the moment "now" that alternate between a *stop* half (early stopping, learning-rate schedule) and a *report* half (the numbers used to compare models). Physics baselines are measured on the same report half.
@@ -134,7 +197,7 @@ The rules were written down before the experiments they apply to (the night of 9
 ├── .github/workflows/    # the tests run on GitHub for every push and pull request
 ├── configs/              # parameters (windows and split, baselines, models, conflict definition, warnings)
 ├── data/                 # data instructions and known data problems (data itself is not in git)
-├── docs/                 # problem definition, related work, development log; how warnings are judged by their outcome
+├── docs/                 # problem definition, related work, the chosen model, warnings judged by their outcome, development log
 ├── notebooks/
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
@@ -148,6 +211,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── 10_causal_smoothing.ipynb # smoothing that uses only the past, for a live system
 │   ├── 11_warnings_model.ipynb   # warnings from the chosen model on test A, TTC-based conflicts
 │   ├── 12_real_time.ipynb        # time per frame of the whole warning loop
+│   ├── 13_animation.ipynb        # two real scenes: why the model and the TTC reference disagree
 │   ├── 14_data_overview.ipynb    # the three intersections side by side: who, how fast, how busy, how reliable
 │   ├── 15_signal_simulation.ipynb # simulation: holding the signal on red for a predicted red-light runner or a late pedestrian
 │   └── 16_warnings_outcome.ipynb # warnings judged by what happened (PET), FIDRT and test A
@@ -157,6 +221,8 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── final_raw/        # the same with history from raw positions
 │   ├── final_models/     # weights of the chosen model and of its raw-history version (3 seeds each)
 │   ├── warnings_outcome/ # warnings by PET and by TTC on FIDRT and test A
+│   ├── simulation/       # signal-hold scenarios: layout, tables, animations
+│   ├── animation/        # animations of real scenes from test A
 │   ├── neighbour_check/  # the chosen model without neighbours and with wrong ones; where the attention goes
 │   ├── experiment_log.csv  # every experiment with its conclusion
 │   └── ...               # figures and tables of the notebooks
@@ -167,15 +233,18 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── summarize_experiments.py                # all experiments next to the physics baselines
 │   ├── evaluate_final.py                       # validation, and the tests once with --confirm-test
 │   ├── evaluate_warnings.py                    # warnings on FI (horizon), FIDRT and test A
-│   └── check_neighbours.py                     # does the chosen model use its neighbours (validation)
+│   ├── check_neighbours.py                     # does the chosen model use its neighbours (validation)
+│   ├── results_table.py                        # experiment log as a Markdown table
+│   └── make_pipeline_diagram.py, make_model_diagram.py   # diagrams in results/diagrams/
 ├── src/
 │   ├── baselines/        # physics baselines
 │   ├── conflicts/        # TTC and PET conflicts, comparison with annotations, warnings, live loop
 │   ├── data/             # loading FLUID, windows and split, signal state, neighbours
 │   ├── evaluation/       # metrics, subgroups, bootstrap intervals, saving predictions
 │   ├── models/           # coordinate frames, MLP, sequence models and attention over neighbours
+│   ├── simulation/       # TI layout, signal controller, driver model, closed loop with the signal hold, scenarios
 │   ├── training/         # model inputs, training loop, early stopping, checkpoints
-│   └── viz/              # shared chart style, block diagram of a model
+│   └── viz/              # shared chart style, model diagram, animations, figures of the warnings
 ├── tests/                # checks on cases with a known answer
 └── requirements.txt
 ```
@@ -194,7 +263,7 @@ pip install -r requirements.txt
 2. Run the notebooks in order: `fluid.ipynb`, `02_split_baselines.ipynb`, `03_conflicts.ipynb`, `04_warnings.ipynb`, `05_leakage_checks.ipynb`, `06_all_intersections.ipynb`, `07_mlp.ipynb`.
    Notebooks 02–05 use TI only; 06 uses all three intersections and saves the windows for the models (`data/processed/windows.npz`, also built by `python -m scripts.make_windows`).
    Notebook 07 trains the MLPs if their checkpoints are missing (`python -m scripts.train_model`, about 2 minutes per seed on a laptop CPU; 27 runs in total).
-3. Run the checks: `python -m pytest tests`
+3. Run the checks: `python -m pytest tests` (103 tests; they need no data).
 4. Models (from the repository root; CPU threads with `TRAIN_THREADS`, default 6):
    ```bash
    python -m scripts.make_windows                 # data/processed/windows.npz (+ --raw: windows_raw.npz)
@@ -210,21 +279,28 @@ pip install -r requirements.txt
    The arguments of the final evaluation are in `results/final/settings.json` (experiments, chosen model, code commit, SHA-256 of the weights). In a clone the test command refuses to run, because `results/final/` already records the single test.
 5. **Without training:** `notebooks/09_results_for_reviewers.ipynb` downloads the data, rebuilds the windows and recomputes the chosen model's test numbers from its committed weights in `results/final_models/` (Colab: Runtime → Run all; it reads the `main` branch). The weights of the raw-history version are in the same folder; the other finalists need training to be recomputed.
 
+6. **Warnings, live loop and simulation:** notebooks 10–16 use the committed weights of the chosen model. Notebook 15 measures the TI layout from the data if it is there and otherwise reads `results/simulation/ti_layout.json`, so the simulation also runs without the data (about 6 minutes on a laptop CPU).
+
 In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of each notebook shows how).
 
-## Problem definition
+## Documentation
 
-Research questions, measurable goals, scope and limitations: [`docs/problem_definition.md`](docs/problem_definition.md).
+| Document | Contents |
+|---|---|
+| [`docs/problem_definition.md`](docs/problem_definition.md) | Motivation, research questions, measurable goals and what was reached, scope, limitations |
+| [`docs/related_work.md`](docs/related_work.md) | Conflict measures, trajectory prediction, red-light running and pedestrian signals, drone datasets; what is new here |
+| [`docs/model.md`](docs/model.md) | The chosen model: inputs, layers, training |
+| [`docs/warnings_outcome.md`](docs/warnings_outcome.md) | Warnings judged by what happened (PET), written before the numbers |
+| [`docs/development_log.md`](docs/development_log.md) | How the project developed, corrections, what we learned |
+| [`data/README.md`](data/README.md) | How to get the data and the problems found in it |
 
 ## Team
 
-| Member | Role |
-|---|---|
-| Emir Duvnjak | Models: architectures, training, optimisation |
-| Denan Poturak | Data and evaluation |
-| Hamza Hrnjić | First version of the conflicts and warnings; from 13 December documentation |
-| Safet Čomor | Problem definition and code setup; from 13 December warnings with the model, real-time loop, visualisations, poster |
+Safet Čomor, Emir Duvnjak, Denan Poturak, Hamza Hrnjić.
 
 ## References
 
-- Chen, Y. et al. (2025). *FLUID: A Fine-Grained Lightweight Urban Signalized-Intersection Dataset of Dense Conflict Trajectories.* Figshare. https://doi.org/10.6084/m9.figshare.29974954
+1. Chen, Y. et al. (2025). *FLUID: A Fine-Grained Lightweight Urban Signalized-Intersection Dataset of Dense Conflict Trajectories.* arXiv:2509.00497. Data: https://doi.org/10.6084/m9.figshare.29974954
+2. Treiber, M., Hennecke, A., Helbing, D. (2000). Congested traffic states in empirical observations and microscopic simulations. *Physical Review E*, 62(2), 1805–1824. https://doi.org/10.1103/PhysRevE.62.1805
+
+All other references are in [`docs/related_work.md`](docs/related_work.md).

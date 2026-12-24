@@ -16,7 +16,6 @@ How the project developed, what was decided when, and what we got wrong and corr
 
 - **Reference conflicts** (`notebooks/03_conflicts.ipynb`): TTC under constant velocity on footprints made of circles, on the actual trajectories; artifact pairs and passing pairs removed. On TI: 13 conflicts at TTC < 1.5 s, 52 at < 2.0 s. Only 10 of FLUID's 69 annotated conflicts match a TTC event.
 - **Warning prototype** (`notebooks/04_warnings.ipynb`): predicted conflict time along predicted paths, warning episodes, matching to reference conflicts, false alarms per hour. The physics operating point on TI is a horizon of 2.5 s.
-- **13 December**: roles changed: Safet took over conflicts, warnings, charts and the poster; Hamza took over documentation.
 
 ## Phase 3 – choosing the model (9–18 December)
 

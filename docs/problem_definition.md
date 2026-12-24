@@ -52,6 +52,7 @@ Every choice (model, settings, warning horizon, filter) was made on validation o
 2. **Context.** Neighbours helped most of all. The signal state helped on the known intersection with a correct signal record and did not carry over to a new one.
 3. **Warning.** It depends on what counts as a conflict. By time-to-collision, which assumes constant velocity, the model warns worse than constant velocity. By what actually happened (two road users at the same spot within 2 s) it warns better than constant velocity on an unseen intersection, and earlier at the same number of false alarms. Its advantage over constant acceleration with stop is not shown by F1. No method is ready for use.
 4. **Data.** Usable after corrections: the velocity columns are wrong for part of the tracks, most annotated conflicts could not be confirmed, the published positions contain 0.4 s of future, and the signal record is shifted in some periods.
+5. **Action.** In simulation, yes: an all-red hold prevents the collision with a red-light runner and with a pedestrian late on the crossing. The cost is waiting time: in ordinary traffic the model holds the signal for nothing 91 s per hour, less than half of constant velocity's 221 s, because it recognises braking earlier. It has not been tried on real red-light running.
 
 ## Scope
 
@@ -62,7 +63,7 @@ Every choice (model, settings, warning horizon, filter) was made on validation o
 - Our own definitions of reference conflicts on the trajectories (TTC and PET), and the evaluation of warnings against them.
 - Models of increasing complexity: constant velocity, constant acceleration (with stop), MLP, GRU, LSTM, temporal CNN, models with signal state, models with the neighbours as a flat list or with attention.
 - The warning loop as a live system would run it: a smoothing filter that uses only the past, and the time per frame.
-- One action of the intersection: an all-red hold on a predicted red-light runner, tested in a simulator built on the TI layout with test cases of our own (`notebooks/15_signal_simulation.ipynb`).
+- One action of the intersection: an all-red hold on a predicted red-light runner or a pedestrian predicted to be still on the crossing, tested in a simulator built on the TI layout with test cases of our own (`notebooks/15_signal_simulation.ipynb`).
 
 **Out of scope (future work)**
 
