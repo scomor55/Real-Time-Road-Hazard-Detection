@@ -14,7 +14,7 @@ The chosen model is a **GRU with attention over the 8 nearest road users** (`gru
 | Type | 8 | The road-user type as a one-hot vector (car, van, truck, bus, trailer, moped, tricycle, pedestrian). |
 | Neighbours | 8 × 8 | The 8 nearest road users within 50 m at the moment of prediction: present or not, position relative to our road user (÷ 10 m), velocity over the last 0.5 s (÷ 5 m/s), both turned into our road user's frame, and the group (motor vehicle, two/three-wheeler, pedestrian). |
 
-**The road user's own frame.** The origin is the road user's position "now", and the x axis points in its direction of motion over the last 1 s (over the whole 2 s if it moved less than 0.5 m; left unrotated if it still did not move). The same left turn then looks the same on every arm of every intersection. On 6 December an MLP in this frame was clearly better than in the global or a relative frame (`notebooks/07_mlp.ipynb`), and every later model kept it. The predictions are turned back into the intersection's coordinates at the end.
+**The road user's own frame.** The origin is the road user's position "now", and the x axis points in its direction of motion over the last 1 s (over the whole 2 s if it moved less than 0.5 m; left unrotated if it still did not move). The same left turn then looks the same on every arm of every intersection. On 6 December an MLP in this frame was clearly better than in the global frame (0.807 m against 1.082 m on validation). The relative frame (the same origin, no rotation) was slightly better on validation (0.785 m), but only because it keeps the direction of the camera: trained on FI alone and measured on TI it reached 2.031 m, against 1.265 m in the road user's own frame (`notebooks/07_mlp.ipynb`). Every later model therefore kept the own frame. The predictions are turned back into the intersection's coordinates at the end.
 
 Only what is known at the moment of prediction enters the model; columns that FLUID computes from the whole track (route, exit, turn) are refused by code (`src/data/fluid.py`, `tests/test_leakage.py`).
 
@@ -47,7 +47,7 @@ Every step changed one thing against a named reference, with 3 seeds; a change c
 | Constant acceleration with stop (best physics) | 1.032 | The reference to beat |
 | MLP 2 × 256 with learning-rate schedule | 0.787 | A learned model in the road user's frame beats physics by a quarter |
 | MLP + neighbours as a flat list | 0.758 | Neighbours help a little when simply appended |
-| GRU / LSTM / temporal CNN | 0.761 / 0.761 / 0.767 | Reading the history step by step is no better than the MLP alone |
+| GRU / LSTM / temporal CNN | 0.761 / 0.761 / 0.767 | Reading the history step by step helps: the GRU is recognised better than the MLP (−0.026 m); LSTM and CNN are no better than the GRU |
 | Flat encoder + attention over neighbours | 0.618 | The gain comes from the attention, not from the GRU |
 | **GRU + attention over neighbours (chosen)** | **0.610** | The largest single gain: −0.151 m against the GRU alone |
 | GRU + neighbours + signal state | 0.609 | Not recognised better: the signal state adds nothing measurable |
