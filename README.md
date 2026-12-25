@@ -19,7 +19,7 @@ The core of the project is a trajectory-prediction model that we develop and tra
 | What helps the prediction most? | **The neighbours.** Attention over the 8 nearest road users lowers the validation error from 0.761 m to 0.610 m; the signal state does not carry over to a new intersection. |
 | Does a better prediction give better warnings? | **It depends on the reference.** By time-to-collision under constant velocity, no. By what actually happened (two road users at the same spot within 2 s) yes: F1 0.68 against 0.55 for constant velocity on an unseen intersection, and earlier warnings at the same number of false alarms. No method is ready for use yet. |
 | Can it run live? | **Yes.** The whole loop takes a median of 5 ms per frame, with 100 ms available. |
-| Can the intersection act on it? | **Yes, in simulation.** Holding the signal on red turns a collision with a red-light runner into a 28.7 m gap and keeps a late pedestrian 6.1 m from the car; with the model the signal is held for nothing 91 s per hour, with constant velocity 221 s. |
+| Can the intersection act on it? | **Yes, in simulation.** Holding the signal on red turns a collision with a red-light runner into a 28.7 m gap and keeps a late pedestrian 6.1 m from the car; in ordinary traffic the model holds it for nothing 84 s per hour, constant velocity 221 s, and constant acceleration with stop 86 s, so for this step physics that knows about braking is enough. |
 
 ---
 
@@ -143,14 +143,14 @@ The hold is tested in a simulator, because a recording cannot show what would ha
 | Scenario | Without the hold | With the hold (chosen model) |
 |---|---|---|
 | A: a car runs the red, crossing its stop line 2.5 s after red | collision with the left-turning car | flagged 5.1 s before its stop line, held 5.0 s, cars 28.7 m apart |
-| B: a car brakes normally for yellow | nobody at risk | held 2.7 s for nothing (constant velocity 5.0 s) |
+| B: a car brakes normally for yellow | nobody at risk | held 2.7 s for nothing (constant acceleration with stop 2.7 s, constant velocity 5.0 s) |
 | C: a car enters 0.2 s after red (dilemma zone) | closest gap 14.2 m | held 3.6 s, gap 29.7 m |
-| D: 30 minutes of ordinary traffic | — | 30 holds per hour, 91 s per hour (constant velocity 46 holds, 221 s); the one real red-light entry was flagged |
+| D: 30 minutes of ordinary traffic | — | 84 s of holds per hour, mean of the three trainings (constant acceleration with stop 86 s, constant velocity 221 s); the one real red-light entry was flagged |
 | E: a pedestrian steps on the 21 m crossing with 10 s of green left | the car hits them at about 43 km/h | flagged 5 s before the cars' green, held 4.1 s, car passes 6.1 m away |
 
 ![Late pedestrian](results/simulation/04_late_pedestrian.gif)
 
-In A and E constant velocity flags the danger as well as the model, because the runner and the pedestrian keep a constant speed. The model's advantage is in the cost: it recognises a driver who brakes earlier, so it holds the signal for nothing less often and for a shorter time. The simulated drivers do not react to the runner or the pedestrian themselves, and the hold has not been tried on recordings of real red-light running (the TI development recordings have 41 such entries).
+In A and E every predictor flags the danger, because the runner and the pedestrian keep a constant speed. The difference is the cost: constant velocity does not see a driver braking and holds the signal for nothing more than twice as long. Constant acceleration with stop, which does see braking, holds about as long as the model (86 s against 84 s per hour), so the hold itself does not need the learned model. The runs with constant acceleration and with the model's other two trainings are made by `scripts/ordinary_traffic_more.py`. The simulated drivers do not react to the runner or the pedestrian themselves, and the hold has not been tried on recordings of real red-light running (the TI development recordings have 41 such entries).
 
 ## Conclusions
 
@@ -158,7 +158,7 @@ In A and E constant velocity flags the danger as well as the model, because the 
 2. **The neighbours carry the gain.** Attention over the 8 nearest road users was the largest single step; the signal state helped only on the known intersection with a correct signal record. A model trained on one type of intersection is worse than physics on another, so the training data has to cover the kind of traffic the system will see.
 3. **Better prediction does not automatically mean better warnings.** Judged by time-to-collision under constant velocity, the model warns worse than constant velocity, because that reference rewards constant velocity and counts normal braking as danger. Judged by what actually happened (PET), the model is better than constant velocity and warns earlier. One warning in three is still false and the median lead time is 0.8 s, so none of the methods is a usable warning system yet.
 4. **Real time is not the problem.** The whole loop takes 5 ms per frame on one CPU thread; what a live system needs is smoothing that uses only the past and a model trained on positions like the ones it will see.
-5. **The prediction can become an action.** In simulation, holding the signal on red prevents the collision with a red-light runner and with a pedestrian late on the crossing, and the model needs less than half the false hold time of constant velocity.
+5. **The prediction can become an action.** In simulation, holding the signal on red prevents the collision with a red-light runner and with a pedestrian late on the crossing. For the cost in ordinary traffic, physics that knows about braking (constant acceleration with stop) is as good as the model; constant velocity holds more than twice as long.
 6. **The data decides as much as the model.** Wrong velocity columns, oversized boxes, look-ahead in the positions and unconfirmed annotated conflicts all changed results; they are documented in [`data/README.md`](data/README.md) so that others using FLUID can avoid them.
 
 **Next steps:** detection and tracking from video instead of given trajectories, checking the conflicts on video, trying the hold on recordings of real red-light running, and data from intersections outside China.
@@ -199,6 +199,7 @@ The rules were written down before the experiments they apply to (the night of 9
 ├── data/                 # data instructions and known data problems (data itself is not in git)
 ├── docs/                 # problem definition, related work, the chosen model, warnings judged by their outcome, development log
 ├── notebooks/
+│   ├── MPVI_projekat.ipynb       # the whole project in one notebook (Bosnian); Colab: Runtime → Run all
 │   ├── fluid.ipynb               # 01 exploratory data analysis
 │   ├── 02_split_baselines.ipynb  # split, windows, constant velocity and acceleration
 │   ├── 03_conflicts.ipynb        # reference conflicts (TTC) and comparison with FLUID annotations
@@ -235,6 +236,7 @@ The rules were written down before the experiments they apply to (the night of 9
 │   ├── evaluate_warnings.py                    # warnings on FI (horizon), FIDRT and test A
 │   ├── check_neighbours.py                     # does the chosen model use its neighbours (validation)
 │   ├── results_table.py                        # experiment log as a Markdown table
+│   ├── ordinary_traffic_more.py                # simulation D with constant acceleration and the model's other trainings
 │   └── make_pipeline_diagram.py, make_model_diagram.py   # diagrams in results/diagrams/
 ├── src/
 │   ├── baselines/        # physics baselines
@@ -250,6 +252,10 @@ The rules were written down before the experiments they apply to (the night of 9
 ```
 
 ## Reproducing the results
+
+**Quick check:** open [`notebooks/MPVI_projekat.ipynb`](notebooks/MPVI_projekat.ipynb) in Google Colab and choose *Runtime → Run all*. It downloads the code and the data, recomputes the final test from the saved weights and compares it with the recorded numbers, and reruns the simulation scenarios. Nothing is trained; downloading the data takes the longest.
+
+**Everything, step by step:**
 
 ```bash
 git clone https://github.com/scomor55/Real-Time-Road-Hazard-Detection.git

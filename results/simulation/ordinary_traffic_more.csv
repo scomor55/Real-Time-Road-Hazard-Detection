@@ -1,0 +1,10 @@
+seed,predictor,vehicles,entered on red,of them flagged,holds,hold time (s)
+0,constant acceleration with stop,180,0,0,4,11.2
+1,constant acceleration with stop,206,0,0,4,15.0
+2,constant acceleration with stop,235,0,0,7,16.8
+0,"chosen model, seed 1",180,0,0,4,11.0
+1,"chosen model, seed 1",208,0,0,4,12.1
+2,"chosen model, seed 1",235,0,0,7,16.4
+0,"chosen model, seed 2",180,0,0,4,11.2
+1,"chosen model, seed 2",207,0,0,5,13.2
+2,"chosen model, seed 2",235,0,0,7,16.2
