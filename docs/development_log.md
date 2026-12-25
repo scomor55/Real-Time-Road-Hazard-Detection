@@ -10,7 +10,7 @@ How the project developed, what was decided when, and what we got wrong and corr
 - **Columns computed from the whole track** (route, exit, turn) are refused as model inputs by code (`tests/test_leakage.py`).
 - **Split**: test A = TI recording 2, test B = FIDRT (never used in training); train and validation from TI recordings 1 and 3 and FI.
 - **5 December**: first draft of the problem definition (research questions, measurable goals, scope).
-- **6 December – physics baselines and the first learned model**: constant velocity and constant acceleration with stop, tuned on validation (CA + stop 1.02 m). An MLP in the road user's own frame is clearly better than in the global or relative frame. MLPs trained on FI alone are worse than physics on TI: models must see the intersection type.
+- **6 December – physics baselines and the first learned model**: constant velocity and constant acceleration with stop, tuned on validation (CA + stop 1.02 m). An MLP in the road user's own frame is clearly better than in the global frame. The relative frame (no rotation) is slightly better on validation (0.785 m against 0.807 m), but falls apart on an unseen intersection (2.031 m against 1.265 m), so the own frame was kept. MLPs trained on FI alone are worse than physics on TI: models must see the intersection type.
 
 ## Phase 2 – reference conflicts and warnings (before 13 December)
 
