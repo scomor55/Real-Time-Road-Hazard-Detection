@@ -19,10 +19,10 @@ def table(log: pd.DataFrame) -> str:
         if pd.isna(r["val_ADE_3s_m"]):
             return ""
         return f"{r['val_ADE_3s_m']:.3f}" + ("" if pd.isna(r["spread_m"]) else f" ± {r['spread_m']:.3f}")
-    rows = ["| Date | Who | Change | Validation | ADE up to 3 s (m) | Miss at 3 s | Conclusion |", "|---|---|---|---|---|---|---|"]
+    rows = ["| Date | Change | Validation | ADE up to 3 s (m) | Miss at 3 s | Conclusion |", "|---|---|---|---|---|---|"]
     for _, r in log.iterrows():
         miss = "" if pd.isna(r["val_miss_3s_%"]) else f"{r['val_miss_3s_%']:.1f} %"
-        rows.append(f"| {r['date']} | {r['who']} | {r['change']} | {'' if pd.isna(r['validation']) else r['validation']} "
+        rows.append(f"| {r['date']} | {r['change']} | {'' if pd.isna(r['validation']) else r['validation']} "
                     f"| {ade(r)} | {miss} | {'' if pd.isna(r['conclusion']) else r['conclusion']} |")
     return "\n".join(rows)
 
