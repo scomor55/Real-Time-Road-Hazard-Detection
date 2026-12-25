@@ -300,6 +300,7 @@ In Google Colab, set `FLUID_DIR` to the data folder on Drive (the first cell of 
 | [`docs/development_log.md`](docs/development_log.md) | How the project developed, corrections, what we learned |
 | [`data/README.md`](data/README.md) | How to get the data and the problems found in it |
 | [`docs/poster.pdf`](docs/poster.pdf) | Poster (A1) |
+
 ## Team
 
 Safet Čomor, Emir Duvnjak, Denan Poturak, Hamza Hrnjić.
